@@ -1200,6 +1200,17 @@ class Observer:
         if not isinstance(time, Time):
             time = Time(time)
 
+        result = self._compute_which_event(time, which, event_function)
+        if time.location is not None:
+            result = Time(result, location=time.location)
+        return result
+
+    @staticmethod
+    def _compute_which_event(time, which, event_function):
+        """
+        Return the previous/next/nearest event time computed by
+        ``event_function`` relative to ``time``.
+        """
         if which == 'next':
             return event_function('next')
 
