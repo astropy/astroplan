@@ -1,6 +1,10 @@
 0.11 (unreleased)
 -----------------
 
+- Fix ``PriorityScheduler`` adding its default ``AltitudeConstraint`` to the
+  list of constraints given by the user, so that the list grew with every
+  call. [#683]
+
 - Add ``HourAngleConstraint`` to constrain a target's hour angle, e.g. to stay
   within the hour angle limits of an equatorial mount. ``min`` and ``max`` are
   angles; if ``min`` is greater than ``max``, the window wraps through 12h. [#560]

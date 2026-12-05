@@ -807,10 +807,8 @@ class PriorityScheduler(Scheduler):
         _block_priorities = np.zeros(len(blocks))
 
         # make sure we don't schedule below the horizon
-        if self.constraints is None:
-            self.constraints = [AltitudeConstraint(min=0 * u.deg)]
-        else:
-            self.constraints.append(AltitudeConstraint(min=0 * u.deg))
+        # (without modifying the list of constraints given by the user)
+        self._global_constraints = [*(self.constraints or []), AltitudeConstraint(min=0 * u.deg)]
 
         for i, b in enumerate(blocks):
             b._duration_offsets = u.Quantity([0 * u.second, b.duration / 2, b.duration])
@@ -832,7 +830,7 @@ class PriorityScheduler(Scheduler):
 
         # generate the score arrays for all of the blocks
         scorer = Scorer(blocks, self.observer, self.schedule,
-                        global_constraints=self.constraints)
+                        global_constraints=self._global_constraints)
         score_array = scorer.create_score_array(time_resolution)
 
         # Sort the list of blocks by priority
@@ -932,9 +930,9 @@ class PriorityScheduler(Scheduler):
         # no slots yet, so we should be fine to just shove this in
         if not (slots_before or slots_after):
             if b.constraints is None:
-                b.constraints = self.constraints
-            elif self.constraints is not None:
-                b.constraints = b.constraints + self.constraints
+                b.constraints = self._global_constraints
+            else:
+                b.constraints = b.constraints + self._global_constraints
             try:
                 self.schedule.insert_slot(new_start_time, b)
                 return True
@@ -1024,9 +1022,9 @@ class PriorityScheduler(Scheduler):
                 self.schedule.change_slot_block(slot_index-1, new_block=None)
 
             if b.constraints is None:
-                b.constraints = self.constraints
-            elif self.constraints is not None:
-                b.constraints = b.constraints + self.constraints
+                b.constraints = self._global_constraints
+            else:
+                b.constraints = b.constraints + self._global_constraints
             self.schedule.insert_slot(new_start_time, b)
 
             if tb_after:

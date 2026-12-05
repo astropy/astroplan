@@ -308,6 +308,18 @@ def test_priority_scheduler_single_time():
     assert scheduler._get_filled_indices(times).tolist() == [False]
 
 
+def test_priority_scheduler_keeps_constraints_unchanged():
+    """The scheduler must not add its default constraint to the user's list."""
+    constraints = [AirmassConstraint(3)]
+    scheduler = PriorityScheduler(constraints=constraints, observer=apo,
+                                  transitioner=Transitioner())
+    start = Time('2016-02-06 03:00:00')
+    for _ in range(2):
+        scheduler([ObservingBlock(vega, 10*u.minute, 0)], Schedule(start, start + 1*u.hour))
+    assert len(constraints) == 1
+    assert len(scheduler.constraints) == 1
+
+
 @pytest.mark.parametrize('resolution', [1*u.minute, 2*u.minute])
 def test_priority_scheduler_reused_block(resolution):
     start = Time('2016-02-06 03:00:00')
