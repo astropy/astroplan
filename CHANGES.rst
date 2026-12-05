@@ -1,6 +1,10 @@
 0.11 (unreleased)
 -----------------
 
+- Fix ``PriorityScheduler`` raising ``IndexError`` when called with an empty
+  list of blocks; it now returns the empty schedule, like ``SequentialScheduler``.
+  [#684]
+
 - Add ``HourAngleConstraint`` to constrain a target's hour angle, e.g. to stay
   within the hour angle limits of an equatorial mount. ``min`` and ``max`` are
   angles; if ``min`` is greater than ``max``, the window wraps through 12h. [#560]

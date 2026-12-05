@@ -308,6 +308,13 @@ def test_priority_scheduler_single_time():
     assert scheduler._get_filled_indices(times).tolist() == [False]
 
 
+def test_priority_scheduler_no_blocks():
+    start = Time('2016-02-06 03:00:00')
+    schedule = Schedule(start, start + 1*u.hour)
+    scheduler = PriorityScheduler(constraints=[], observer=apo, transitioner=Transitioner())
+    assert scheduler([], schedule).scheduled_blocks == []
+
+
 @pytest.mark.parametrize('resolution', [1*u.minute, 2*u.minute])
 def test_priority_scheduler_reused_block(resolution):
     start = Time('2016-02-06 03:00:00')
