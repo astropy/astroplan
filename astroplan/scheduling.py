@@ -800,6 +800,9 @@ class PriorityScheduler(Scheduler):
         return is_open_time
 
     def _make_schedule(self, blocks):
+        if not blocks:
+            return self.schedule
+
         # Combine individual constraints with global constraints, and
         # retrieve priorities from each block to define scheduling order
 
