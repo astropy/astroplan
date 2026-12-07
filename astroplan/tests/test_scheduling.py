@@ -247,6 +247,22 @@ def test_priority_scheduler():
             assert block.end_time.isclose(schedule.observing_blocks[i+1].start_time)
 
 
+def test_priority_scheduler_empty_blocks():
+    start_time = Time('2016-02-06 03:00:00')
+    schedule = Schedule(start_time, start_time + 4*u.hour)
+    scheduler = PriorityScheduler(constraints=[], observer=apo,
+                                  transitioner=Transitioner())
+
+    result = scheduler([], schedule)
+
+    assert result is schedule
+    assert schedule.observing_blocks == []
+    assert len(schedule.open_slots) == 1
+
+
+
+
+
 @pytest.mark.parametrize(('duration', 'expected'), [
     (1*u.minute, 2*u.minute),
     (2*u.minute, 2*u.minute),
