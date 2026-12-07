@@ -17,8 +17,8 @@ from astroplan.utils import time_grid_from_range
 from astroplan.observer import Observer
 from astroplan.target import FixedTarget, AltAzTarget, get_skycoord
 from astroplan.satellite import SGP4SatelliteTarget
-from astroplan.constraints import (AirmassConstraint, AtNightConstraint, _get_altaz,
-                                   MoonIlluminationConstraint, PhaseConstraint)
+from astroplan.constraints import (AirmassConstraint, AltitudeConstraint, AtNightConstraint,
+                                   _get_altaz, MoonIlluminationConstraint, PhaseConstraint)
 from astroplan.periodic import EclipsingSystem
 from astroplan.scheduling import (ObservingBlock, PriorityScheduler, SequentialScheduler,
                                   Transitioner, TransitionBlock, Schedule, Slot, Scorer)
@@ -247,6 +247,60 @@ def test_priority_scheduler():
             assert block.end_time.isclose(schedule.observing_blocks[i+1].start_time)
 
 
+@pytest.mark.parametrize('constraints', [[], [AirmassConstraint(3)]])
+def test_priority_scheduler_does_not_modify_constraints(constraints):
+    original_constraints = constraints.copy()
+    scheduler = PriorityScheduler(constraints=constraints, observer=apo,
+                                  transitioner=Transitioner())
+    target = FixedTarget(SkyCoord(0 * u.deg, -89 * u.deg))
+    block = ObservingBlock(target, 10 * u.minute, 0)
+    start = Time('2016-02-06 03:00:00')
+
+    for _ in range(3):
+        schedule = Schedule(start, start + 1 * u.hour)
+        scheduler([block], schedule)
+
+        assert scheduler.constraints is constraints
+        assert constraints == original_constraints
+        assert len(schedule.observing_blocks) == 0
+
+
+def test_priority_scheduler_reused_observing_block_constraints():
+    constraints = []
+    scheduler = PriorityScheduler(constraints=constraints, observer=apo,
+                                  transitioner=Transitioner())
+    block = ObservingBlock(polaris, 10 * u.minute, 0)
+    start = Time('2016-02-06 03:00:00')
+
+    for _ in range(3):
+        schedule = Schedule(start, start + 1 * u.hour)
+        scheduler([block], schedule)
+
+        assert len(schedule.observing_blocks) == 1
+        scheduled_block = schedule.observing_blocks[0]
+        assert block.constraints is None
+        assert constraints == []
+        assert sum(isinstance(c, AltitudeConstraint) for c in scheduled_block.constraints) == 1
+
+
+def test_priority_scheduler_subclass_insertion_error_restores_constraints():
+    class FailingPriorityScheduler(PriorityScheduler):
+        def attempt_insert_block(self, b, new_start_time, start_time_idx, duration_indices=None):
+            assert sum(isinstance(c, AltitudeConstraint) for c in self.constraints) == 1
+            raise ValueError
+
+    constraints = []
+    scheduler = FailingPriorityScheduler(constraints=constraints, observer=apo,
+                                         transitioner=Transitioner())
+    schedule = Schedule(default_time, default_time + 1 * u.hour)
+
+    with pytest.raises(ValueError):
+        scheduler([ObservingBlock(polaris, 10 * u.minute, 0)], schedule)
+
+    assert scheduler.constraints is constraints
+    assert constraints == []
+
+
 @pytest.mark.parametrize(('duration', 'expected'), [
     (1*u.minute, 2*u.minute),
     (2*u.minute, 2*u.minute),
@@ -391,6 +445,8 @@ def test_priority_scheduler_prefilled_transition(start_offset):
         blocks[1].duration
         == scheduler._n_grid_steps(blocks[1].duration) * scheduler.time_resolution
     )
+    inserted_block = next(block for block in schedule.observing_blocks if block.target == rigel)
+    assert sum(isinstance(c, AltitudeConstraint) for c in inserted_block.constraints) == 1
 
 
 def test_sequential_scheduler():

@@ -807,10 +807,11 @@ class PriorityScheduler(Scheduler):
         _block_priorities = np.zeros(len(blocks))
 
         # make sure we don't schedule below the horizon
-        if self.constraints is None:
-            self.constraints = [AltitudeConstraint(min=0 * u.deg)]
+        original_constraints = self.constraints
+        if original_constraints is None:
+            global_constraints = [AltitudeConstraint(min=0 * u.deg)]
         else:
-            self.constraints.append(AltitudeConstraint(min=0 * u.deg))
+            global_constraints = original_constraints + [AltitudeConstraint(min=0 * u.deg)]
 
         for i, b in enumerate(blocks):
             b._duration_offsets = u.Quantity([0 * u.second, b.duration / 2, b.duration])
@@ -832,7 +833,7 @@ class PriorityScheduler(Scheduler):
 
         # generate the score arrays for all of the blocks
         scorer = Scorer(blocks, self.observer, self.schedule,
-                        global_constraints=self.constraints)
+                        global_constraints=global_constraints)
         score_array = scorer.create_score_array(time_resolution)
 
         # Sort the list of blocks by priority
@@ -887,9 +888,13 @@ class PriorityScheduler(Scheduler):
                         start_time_idx = idx
                         new_start_time = times[start_time_idx]
                         # attempt to schedule block
-                        _is_scheduled = self.attempt_insert_block(
-                            b, new_start_time, start_time_idx, _stride_by
-                        )
+                        try:
+                            self.constraints = global_constraints
+                            _is_scheduled = self.attempt_insert_block(
+                                b, new_start_time, start_time_idx, _stride_by
+                            )
+                        finally:
+                            self.constraints = original_constraints
                         if _is_scheduled:
                             break
                     except IndexError:
