@@ -1192,16 +1192,14 @@ make a finder image centered on The Crab Nebula (M1):
     >>> ax, hdu = plot_finder_image(messier1)
     >>> plt.show()
 
-.. plot::
+..
+   This image is static so that building the docs doesn't depend on the
+   SkyView service being up. To regenerate it, run the example above and
+   save the figure with ``plt.savefig("finder_image_m1.png", dpi=200)``.
 
-    from astroplan import FixedTarget
-    from astroplan.plots import plot_finder_image
-    import matplotlib.pyplot as plt
-
-    messier1 = FixedTarget.from_name("M1")
-    ax, hdu = plot_finder_image(messier1)
-    plt.tight_layout()
-    plt.show()
+.. image:: finder_image_m1.png
+    :width: 640px
+    :alt: DSS finder image of the Crab Nebula (M1), with RA and Dec axes
 
 
 :ref:`Return to Top <plots>`
