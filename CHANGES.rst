@@ -6,7 +6,7 @@
   angles; if ``min`` is greater than ``max``, the window wraps through 12h. [#560]
 
 - Fix rise, set, transit, twilight, noon and midnight times dropping the
-  ``location`` of the input ``Time``. [#679]
+  ``location`` of the input ``Time``. [#680]
 
 - Fix rise, set, transit, twilight and midnight times coming back masked when
   the next or previous event is slightly more than a day away (e.g. the Sun
