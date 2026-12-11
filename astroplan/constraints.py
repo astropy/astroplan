@@ -31,6 +31,7 @@ __all__ = ["AltitudeConstraint", "AirmassConstraint", "AtNightConstraint",
            "LocalTimeConstraint", "PrimaryEclipseConstraint",
            "SecondaryEclipseConstraint", "Constraint", "TimeConstraint",
            "observability_table", "months_observable", "max_best_rescale",
+           "observable_interval", "weeks_observable", "days_observable",
            "min_best_rescale", "PhaseConstraint", "is_event_observable",
            "MeridianSeparationConstraint", "HourAngleConstraint"]
 
@@ -1142,14 +1143,75 @@ def is_event_observable(constraints, observer, target, times=None,
     return constraint_arr
 
 
+_OBSERVABLE_INTERVALS = ('months', 'weeks', 'days')
+
+
+def _observable_intervals(constraints, observer, targets, time_range,
+                          time_grid_resolution, interval, func_name):
+    """
+    Shared implementation of `observable_interval` and its
+    ``months``/``weeks``/``days`` versions. ``func_name`` is used in the
+    warning, so that it names the function the user called.
+    """
+    if interval not in _OBSERVABLE_INTERVALS:
+        raise ValueError(f"interval must be one of {_OBSERVABLE_INTERVALS}, "
+                         f"got {interval!r}")
+    if not hasattr(constraints, '__len__'):
+        constraints = [constraints]
+
+    times = time_grid_from_range(time_range, time_grid_resolution)
+
+    # If the constraints don't include AltitudeConstraint or its subclasses,
+    # warn the user that they may get intervals when the target is below the
+    # horizon
+    altitude_constraint_supplied = any(
+        [isinstance(constraint, AltitudeConstraint) for constraint in constraints]
+    )
+    if not altitude_constraint_supplied:
+        message = (f"{func_name} usually expects an AltitudeConstraint or "
+                   "AirmassConstraint to ensure targets are above horizon.")
+        warnings.warn(message, MissingConstraintWarning)
+
+    # TODO: This method could be sped up a lot by dropping to the trigonometric
+    # altitude calculations.
+    applied_constraints = [constraint(observer, targets,
+                                      times=times,
+                                      grid_times_targets=True)
+                           for constraint in constraints]
+    constraint_arr = np.logical_and.reduce(applied_constraints)
+
+    # Label each grid time once for all targets, and only the times at which
+    # at least one target is observable.
+    any_observable = np.any(constraint_arr, axis=0)
+    utc_datetimes = times[any_observable].utc.datetime
+    if interval == 'months':
+        # UTC calendar months, as months_observable has always returned
+        labels = [t.month for t in utc_datetimes]
+    else:
+        # The local date on which each night starts: a night runs from noon to
+        # noon in the observer's timezone, so it is never split across days.
+        half_day = datetime.timedelta(hours=12)
+        nights = [(t.replace(tzinfo=datetime.timezone.utc)
+                   .astimezone(observer.timezone) - half_day).date()
+                  for t in utc_datetimes]
+        if interval == 'days':
+            labels = nights
+        else:
+            labels = [(night.isocalendar().year, night.isocalendar().week)
+                      for night in nights]
+
+    return [{label for label, ok in zip(labels, observable[any_observable]) if ok}
+            for observable in constraint_arr]
+
+
 def observable_interval(constraints, observer, targets,
                         time_range=_current_year_time_range,
                         time_grid_resolution=0.5*u.hour,
                         interval='months'):
     """
-    Determines which ``intervals`` in ``time_range`` the specified ``targets``
-    are observable for a specific ``observer``,
-    given the supplied ``constraints``.
+    Determines in which months, weeks or days the specified ``targets`` are
+    observable for a specific ``observer``, given the supplied
+    ``constraints``.
 
     Parameters
     ----------
@@ -1172,104 +1234,159 @@ def observable_interval(constraints, observer, targets,
         linearly-spaced times separated by ``time_resolution``. Default is 0.5
         hours.
 
-    interval : str; ('days','weeks','months') (optional)
-        Defines the interval  of what dates to calculate ``constraints`` on.
-        Default is 'months'.
-
+    interval : {'months', 'weeks', 'days'} (optional)
+        The interval to report observability in. Default is ``'months'``.
 
     Returns
     -------
     observability : list
-        List of sets of unique integers representing each interval that a target is
-        observable, one set per target. These integers are 1-based so that
-        January maps to 1, Feburary maps to 2, etc., and it is a similar structure
-        for day and week intervals.
+        List of sets, one set per target, of the intervals in which that target
+        is observable. The set is empty if the target is never observable.
 
+        - ``'months'``: integers for UTC calendar months, 1-based so that
+          January maps to 1, February maps to 2, etc. The same month in
+          different years maps to the same integer. This is what
+          `months_observable` returns.
+        - ``'days'``: `~datetime.date` objects, one for each night. A night is
+          labeled by the local date on which it starts, in the timezone of
+          ``observer``, so times from noon on one day to noon on the next all
+          count as the same night.
+        - ``'weeks'``: ``(year, week)`` tuples giving the ISO year and ISO week
+          number (see `~datetime.date.isocalendar`) of each night, labeled as
+          for ``'days'``.
     """
-    # TODO: This method could be sped up a lot by dropping to the trigonometric
-    # altitude calculations.
-    if not hasattr(constraints, '__len__'):
-        constraints = [constraints]
-    if interval not in ['days', 'weeks', 'months']:
-        raise ValueError('Interval is of an incorrect type. Please choose days, weeks, or months')
-
-    times = time_grid_from_range(time_range, time_grid_resolution)
-
-    # If the constraints don't include AltitudeConstraint or its subclasses,
-    # warn the user that they may get months when the target is below the horizon
-    altitude_constraint_supplied = any(
-        [isinstance(constraint, AltitudeConstraint) for constraint in constraints]
-    )
-    if not altitude_constraint_supplied:
-        message = ("observable_interval usually expects an AltitudeConstraint or "
-                   "AirmassConstraint to ensure targets are above horizon.")
-        warnings.warn(message, MissingConstraintWarning)
-
-    applied_constraints = [constraint(observer, targets,
-                                      times=times,
-                                      grid_times_targets=True)
-                           for constraint in constraints]
-    constraint_arr = np.logical_and.reduce(applied_constraints)
-
-    observability = []
-
-    method_dic = {'days': lambda t: t.datetime.timetuple().tm_yday,
-                  'weeks': lambda t: t.datetime.isocalendar()[1],
-                  'months': lambda t: t.datetime.month}
-
-    for target, observable in zip(targets, constraint_arr):
-        if observable.any():
-            s = set([method_dic[interval](t) for t in times[observable]])
-        else:
-            s = {}
-        observability.append(s)
-
-    return observability
+    return _observable_intervals(constraints, observer, targets, time_range,
+                                 time_grid_resolution, interval,
+                                 'observable_interval')
 
 
 def months_observable(constraints, observer, targets,
                       time_range=_current_year_time_range,
                       time_grid_resolution=0.5*u.hour):
     """
-    Determines which months in ``time_range`` the specified ``targets``
-    are observable for a specific ``observer``,
-    given the supplied ``constraints``.
+    Determines which month the specified ``targets`` are observable for a
+    specific ``observer``, given the supplied ``constraints``.
 
-    This is an alias of observable_interval(..., interval = 'months')
+    Equivalent to `observable_interval` with ``interval='months'``.
+
+    Parameters
+    ----------
+    constraints : list or `~astroplan.constraints.Constraint`
+        Observational constraint(s)
+
+    observer : `~astroplan.Observer`
+        The observer who has constraints ``constraints``
+
+    targets : {list, `~astropy.coordinates.SkyCoord`, `~astroplan.FixedTarget`}
+        Target or list of targets
+
+    time_range : `~astropy.time.Time` (optional)
+        Lower and upper bounds on time sequence
+        If ``time_range`` is not specified, defaults to current year (localtime)
+
+    time_grid_resolution : `~astropy.units.Quantity` (optional)
+        If ``time_range`` is specified, determine whether constraints are met
+        between test times in ``time_range`` by checking constraint at
+        linearly-spaced times separated by ``time_resolution``. Default is 0.5
+        hours.
+
+    Returns
+    -------
+    observable_months : list
+        List of sets of unique integers representing each month that a target is
+        observable, one set per target. These integers are 1-based so that
+        January maps to 1, February maps to 2, etc. Months are UTC calendar
+        months, and the same month in different years maps to the same integer.
     """
-
-    return observable_interval(constraints, observer, targets, time_range,
-                               time_grid_resolution, interval='months')
+    return _observable_intervals(constraints, observer, targets, time_range,
+                                 time_grid_resolution, 'months',
+                                 'months_observable')
 
 
 def weeks_observable(constraints, observer, targets,
                      time_range=_current_year_time_range,
                      time_grid_resolution=0.5*u.hour):
     """
-    Determines which weeks in ``time_range`` the specified ``targets``
-    are observable for a specific ``observer``,
-    given the supplied ``constraints``.
+    Determines in which weeks the specified ``targets`` are observable for a
+    specific ``observer``, given the supplied ``constraints``.
 
-    This is an alias of observable_interval(..., interval = 'weeks')
+    Equivalent to `observable_interval` with ``interval='weeks'``.
+
+    Parameters
+    ----------
+    constraints : list or `~astroplan.constraints.Constraint`
+        Observational constraint(s)
+
+    observer : `~astroplan.Observer`
+        The observer who has constraints ``constraints``
+
+    targets : {list, `~astropy.coordinates.SkyCoord`, `~astroplan.FixedTarget`}
+        Target or list of targets
+
+    time_range : `~astropy.time.Time` (optional)
+        Lower and upper bounds on time sequence
+        If ``time_range`` is not specified, defaults to current year (localtime)
+
+    time_grid_resolution : `~astropy.units.Quantity` (optional)
+        If ``time_range`` is specified, determine whether constraints are met
+        between test times in ``time_range`` by checking constraint at
+        linearly-spaced times separated by ``time_resolution``. Default is 0.5
+        hours.
+
+    Returns
+    -------
+    observable_weeks : list
+        List of sets of ``(year, week)`` tuples, one set per target, giving the
+        ISO year and ISO week number (see `~datetime.date.isocalendar`) of each
+        week in which the target is observable. A night counts towards the week
+        of the local date on which it starts, in the timezone of ``observer``.
     """
-
-    return observable_interval(constraints, observer, targets, time_range,
-                               time_grid_resolution, interval='weeks')
+    return _observable_intervals(constraints, observer, targets, time_range,
+                                 time_grid_resolution, 'weeks',
+                                 'weeks_observable')
 
 
 def days_observable(constraints, observer, targets,
                     time_range=_current_year_time_range,
                     time_grid_resolution=0.5*u.hour):
     """
-    Determines which days in ``time_range`` the specified ``targets``
-    are observable for a specific ``observer``,
-    given the supplied ``constraints``.
+    Determines on which nights the specified ``targets`` are observable for a
+    specific ``observer``, given the supplied ``constraints``.
 
-    This is an alias of observable_interval(..., interval = 'days')
+    Equivalent to `observable_interval` with ``interval='days'``.
+
+    Parameters
+    ----------
+    constraints : list or `~astroplan.constraints.Constraint`
+        Observational constraint(s)
+
+    observer : `~astroplan.Observer`
+        The observer who has constraints ``constraints``
+
+    targets : {list, `~astropy.coordinates.SkyCoord`, `~astroplan.FixedTarget`}
+        Target or list of targets
+
+    time_range : `~astropy.time.Time` (optional)
+        Lower and upper bounds on time sequence
+        If ``time_range`` is not specified, defaults to current year (localtime)
+
+    time_grid_resolution : `~astropy.units.Quantity` (optional)
+        If ``time_range`` is specified, determine whether constraints are met
+        between test times in ``time_range`` by checking constraint at
+        linearly-spaced times separated by ``time_resolution``. Default is 0.5
+        hours.
+
+    Returns
+    -------
+    observable_days : list
+        List of sets of `~datetime.date` objects, one set per target. Each
+        night is labeled by the local date on which it starts, in the timezone
+        of ``observer``, so times from noon on one day to noon on the next all
+        count as the same night.
     """
-
-    return observable_interval(constraints, observer, targets, time_range,
-                               time_grid_resolution, interval='days')
+    return _observable_intervals(constraints, observer, targets, time_range,
+                                 time_grid_resolution, 'days',
+                                 'days_observable')
 
 
 def observability_table(constraints, observer, targets, times=None,
