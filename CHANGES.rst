@@ -1,9 +1,16 @@
 0.11 (unreleased)
 -----------------
 
+- Add a ``constraints`` keyword to ``plot_airmass`` and ``plot_altitude``
+  that draws each target's curve dashed wherever any of the given constraints
+  is not met, and with a thicker line wherever all of them are met. [#548]
+
 - Add ``HourAngleConstraint`` to constrain a target's hour angle, e.g. to stay
   within the hour angle limits of an equatorial mount. ``min`` and ``max`` are
   angles; if ``min`` is greater than ``max``, the window wraps through 12h. [#560]
+
+- Fix rise, set, transit, twilight, noon and midnight times dropping the
+  ``location`` of the input ``Time``. [#680]
 
 - Fix rise, set, transit, twilight and midnight times coming back masked when
   the next or previous event is slightly more than a day away (e.g. the Sun
@@ -16,6 +23,20 @@
 - Fix rise, set and meridian transit times with ``which='next'`` (or
   ``'nearest'``) skipping an event shortly after the reference time and
   returning the same event one sidereal day later instead. [#651]
+
+- Add ``Observer.get_body``, a cached wrapper around
+  ``astropy.coordinates.get_body`` for the observer's location, and use it for
+  the Sun and Moon positions in ``Observer`` and in the Sun/Moon separation and
+  ``AtNightConstraint`` constraints. ``moon_illumination`` and
+  ``moon_phase_angle`` accept an ``observer`` argument to reuse its cached
+  positions (shifted back to the geocentre, so results are unchanged);
+  ``Observer.moon_illumination``, ``Observer.moon_phase`` and
+  ``MoonIlluminationConstraint`` use it [#662]. The Sun
+  helpers (``sun_rise_time``, ``sun_set_time``, ``noon``, ``midnight``,
+  ``sun_altaz``, ``is_night`` and ``altaz`` with the Sun) now start from
+  ``get_body('sun', ...)`` instead of ``get_sun``; because the AltAz transform
+  already applied the topocentric correction, computed altitudes change by
+  less than 0.03 arcsec and rise/set times by about a millisecond. [#578]
 
 - Add ``MeridianSeparationConstraint`` to constrain a target's angular
   separation from the meridian, e.g. to avoid pier flips on German
@@ -45,6 +66,11 @@
 
 - Minimum Python version is now 3.11. Also bumped minversion
   of dependencies. [#605]
+
+- Fix ``PriorityScheduler`` raising ``block already occupied`` for observing
+  blocks with durations at or below ``time_resolution``. Block durations are
+  now rounded up to the scheduler's time grid; for example, a 55-minute block
+  with 2-minute resolution now lasts 56 minutes instead of 54. [#550]
 
 - Minimum Python version is now 3.12, and Python 3.14 is now tested. Minimum
   versions of numpy (1.26.0) and matplotlib (3.7.3) were bumped to the oldest
@@ -104,6 +130,12 @@
 
 - ``Scorer.targets`` now stores the original targets as a list instead
   of combining them into a ``SkyCoord``. [#634]
+
+- Add ``SGP4SatelliteTarget`` for satellites propagated from TLE or OMM
+  elements using the optional ``sgp4`` dependency. Satellite targets can be
+  used with observer calculations, constraints and scheduling, and
+  ``Schedule.to_table()`` displays their catalog number and element epoch.
+  [#566]
 
 - Improve performance of night-time shading in ``plot_airmass``,
   ``plot_altitude``, and ``plot_schedule_airmass`` by sampling the Sun's

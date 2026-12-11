@@ -34,7 +34,8 @@ dependencies = [
 [project.optional-dependencies]
 all = [
     "matplotlib>=3.7.3",
-    "astroquery>=0.4.7"
+    "astroquery>=0.4.7",
+    "sgp4>=2.25"
 ]
 test = [
     "pytest>=7.4.0",
@@ -53,6 +54,9 @@ dev = [
     "astroplan[all,test]",
     "tox>=4",
     "tox-uv>=1.35"
+]
+satellite = [
+    "sgp4>=2.25"
 ]
 
 [project.readme]
@@ -102,11 +106,6 @@ filterwarnings = [
     "error",
     "ignore:numpy\\.ufunc size changed:RuntimeWarning",
     "ignore:numpy\\.ndarray size changed:RuntimeWarning",
-    # astropy < 7 downloads IERS-A on first use and warns for each URL that
-    # fails before trying the next (and leaks the failed connection); let it
-    # fall through to the mirror.
-    "ignore:failed to download:astropy.utils.iers.IERSWarning",
-    "ignore:unclosed <ssl.SSLSocket:ResourceWarning",
 ]
 
 [tool.coverage.run]
