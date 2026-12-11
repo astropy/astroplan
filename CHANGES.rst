@@ -1,6 +1,10 @@
 0.11 (unreleased)
 -----------------
 
+- Add a ``constraints`` keyword to ``plot_airmass`` and ``plot_altitude``
+  that draws each target's curve dashed wherever any of the given constraints
+  is not met, and with a thicker line wherever all of them are met. [#548]
+
 - Fix ``EclipsingSystem.next_secondary_eclipse_time`` and
   ``next_secondary_ingress_egress_time`` ignoring ``eccentricity`` and
   ``argument_of_periapsis``. They always used phase 0.5, so for an eccentric
