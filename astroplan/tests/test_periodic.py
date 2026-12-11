@@ -118,3 +118,15 @@ def test_next_secondary_eclipse_eccentric():
     test_time = epoch + 9*u.day
     mid = es.next_secondary_eclipse_time(test_time)
     assert test_time < mid[0] <= test_time + period
+    assert es.in_secondary_eclipse(mid)
+
+    # e*cos(omega) = pi/4 puts the secondary at phase 1, so its window
+    # straddles phase 0/1.
+    es = EclipsingSystem(primary_eclipse_time=epoch, orbital_period=period,
+                         duration=duration, eccentricity=0.8,
+                         argument_of_periapsis=np.arccos(np.pi/4/0.8))
+    ing_egr = es.next_secondary_ingress_egress_time(epoch + 1*u.day)
+    assert es.in_secondary_eclipse(ing_egr[0, 0] + 1*u.min)
+    assert es.in_secondary_eclipse(ing_egr[0, 1] - 1*u.min)
+    assert not es.in_secondary_eclipse(ing_egr[0, 0] - 1*u.min)
+    assert not es.in_secondary_eclipse(ing_egr[0, 1] + 1*u.min)

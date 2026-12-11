@@ -5,7 +5,8 @@
   ``next_secondary_ingress_egress_time`` ignoring ``eccentricity`` and
   ``argument_of_periapsis``. They always used phase 0.5, so for an eccentric
   orbit the times they returned did not agree with ``in_secondary_eclipse``.
-  Circular orbits are unchanged. [#672]
+  Circular orbits are unchanged. ``in_secondary_eclipse`` no longer misses part
+  of a window that straddles phase 0 or 1. [#672]
 
 - Add ``HourAngleConstraint`` to constrain a target's hour angle, e.g. to stay
   within the hour angle limits of an equatorial mount. ``min`` and ``max`` are

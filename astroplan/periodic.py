@@ -127,7 +127,8 @@ class EclipsingSystem(PeriodicEvent):
         as described in Winn (2010) Equation 33 [1]_:
 
         The time between the primary eclipse and secondary eclipse :math:`\delta t_c`
-        is given by :math:`\delta t_c \approx 0.5 \left (\frac{4}{\pi} e \cos{\omega \right)`,
+        is given by
+        :math:`\delta t_c \approx \frac{P}{2} \left(1 + \frac{4}{\pi} e \cos{\omega} \right)`,
         where :math:`e` is the orbital eccentricity and :math:`\omega` is the
         angle of periapsis.
 
@@ -150,17 +151,17 @@ class EclipsingSystem(PeriodicEvent):
         ----------
         .. [1] Winn (2010) https://arxiv.org/abs/1001.2010
         """
-        secondary_eclipse_phase = self._secondary_eclipse_phase()
-        phases = self.phase(time)
-        return ((phases < secondary_eclipse_phase + float(self.duration/self.period)/2) &
-                (phases > secondary_eclipse_phase - float(self.duration/self.period)/2))
+        # Distance to the eclipse on the phase circle, so that a window that
+        # straddles phase 0 or 1 is not cut in two.
+        offset = (self.phase(time) - self._secondary_eclipse_phase() + 0.5) % 1 - 0.5
+        return np.abs(offset) < float(self.duration/self.period)/2
 
     def _secondary_eclipse_phase(self):
-        """Phase of the secondary eclipse, see ``in_secondary_eclipse``."""
+        """Phase of the secondary eclipse on [0, 1), see ``in_secondary_eclipse``."""
         if self.eccentricity < 1e-5:
             return 0.5
-        return 0.5 * (1 + 4/np.pi * self.eccentricity *
-                      np.cos(self.argument_of_periapsis))
+        return (0.5 * (1 + 4/np.pi * self.eccentricity *
+                       np.cos(self.argument_of_periapsis))) % 1
 
     def out_of_eclipse(self, time):
         """
@@ -227,7 +228,7 @@ class EclipsingSystem(PeriodicEvent):
             Times of the next ``n_eclipses`` secondary eclipses after ``time``
         """
         phase = self.phase(time)
-        next_eclipse_phase = self._secondary_eclipse_phase() % 1
+        next_eclipse_phase = self._secondary_eclipse_phase()
         if phase >= next_eclipse_phase:
             next_eclipse_phase += 1
         eclipse_times = ((next_eclipse_phase - phase) * self.period + time +
