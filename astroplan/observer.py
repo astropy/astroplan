@@ -945,13 +945,16 @@ class Observer:
         if finesse_time_indexes:
             before_time_index_tuple[1:] = 0
             after_time_index_tuple[1:] = 0
-        tl1 = t[tuple(before_time_index_tuple)]
-        tl2 = t[tuple(after_time_index_tuple)]
+        # index the grid's JDs rather than the Time itself, whose location
+        # (e.g. one per input time) need not have the full grid shape
+        t_jd = t.utc.jd
+        tl1 = t_jd[tuple(before_time_index_tuple)]
+        tl2 = t_jd[tuple(after_time_index_tuple)]
 
         alt_lims1[tuple(np.delete(before_indices, 1, 0))] = al1
         alt_lims2[tuple(np.delete(before_indices, 1, 0))] = al2
-        jd_lims1[tuple(np.delete(before_indices, 1, 0))] = tl1.utc.jd
-        jd_lims2[tuple(np.delete(before_indices, 1, 0))] = tl2.utc.jd
+        jd_lims1[tuple(np.delete(before_indices, 1, 0))] = tl1
+        jd_lims2[tuple(np.delete(before_indices, 1, 0))] = tl2
 
         if extra_dimension_added:
             return (alt_lims1.diagonal(), alt_lims2.diagonal(),

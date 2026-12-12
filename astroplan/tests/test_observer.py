@@ -1748,3 +1748,26 @@ def test_event_time_preserves_location(method, which):
     # An input time without a location still gives one without a location
     result = getattr(obs, method)(Time('2026-12-01'), which=which)
     assert result.location is None
+
+
+@pytest.mark.parametrize('which', ['next', 'previous', 'nearest'])
+@pytest.mark.parametrize('method', ['sun_set_time', 'sun_rise_time', 'noon',
+                                    'midnight', 'twilight_evening_astronomical',
+                                    'moon_rise_time'])
+def test_event_time_array_of_locations(method, which):
+    """
+    Event times work for a time with one location per element, and match
+    the times computed without a location (regression test for #688).
+    """
+    obs = Observer.at_site('Subaru')
+    locations = EarthLocation.from_geodetic([obs.longitude.deg] * 3,
+                                            [obs.latitude.deg] * 3,
+                                            [obs.elevation.value] * 3)
+    dates = ['2026-12-01', '2026-12-02', '2026-12-03']
+    times = Time(dates, location=locations)
+
+    result = getattr(obs, method)(times, which=which)
+    expected = getattr(obs, method)(Time(dates), which=which)
+    assert result.shape == (3,)
+    assert_allclose(result.jd, expected.jd, rtol=0, atol=1e-9)
+    assert np.all(result.location == locations)

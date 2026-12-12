@@ -28,6 +28,9 @@
 - Fix rise, set, transit, twilight, noon and midnight times dropping the
   ``location`` of the input ``Time``. [#680]
 
+- Fix rise, set and twilight times raising ``IndexError`` for a ``Time`` with
+  one location per element (an array-valued ``EarthLocation``). [#688]
+
 - Fix rise, set, transit, twilight and midnight times coming back masked when
   the next or previous event is slightly more than a day away (e.g. the Sun
   when day length is changing, or the Moon's transit) or falls exactly at the
