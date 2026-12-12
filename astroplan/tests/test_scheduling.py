@@ -17,7 +17,8 @@ from astroplan.utils import time_grid_from_range
 from astroplan.observer import Observer
 from astroplan.target import FixedTarget, AltAzTarget, get_skycoord
 from astroplan.satellite import SGP4SatelliteTarget
-from astroplan.constraints import (AirmassConstraint, AtNightConstraint, _get_altaz,
+from astroplan.constraints import (AirmassConstraint, AltitudeConstraint, AtNightConstraint,
+                                   _get_altaz,
                                    MoonIlluminationConstraint, PhaseConstraint)
 from astroplan.periodic import EclipsingSystem
 from astroplan.scheduling import (ObservingBlock, PriorityScheduler, SequentialScheduler,
@@ -645,3 +646,50 @@ def test_priority_scheduler_SGP4SatelliteTarget():
     )
     scores = scorer.create_score_array(time_resolution=10*u.second)
     assert scores.shape[0] == 2
+
+
+@pytest.mark.parametrize('global_constraints', [[AtNightConstraint()], None])
+@pytest.mark.parametrize('scheduler_class', [PriorityScheduler, SequentialScheduler])
+def test_scheduler_does_not_modify_constraints(scheduler_class, global_constraints):
+    """
+    Running a scheduler, repeatedly, does not change the lists of constraints
+    passed to it or to the blocks (#681).
+    """
+    start = Time('2016-02-06 03:00:00')
+    block_constraints = [MoonIlluminationConstraint(max=1)]
+    scheduler = scheduler_class(constraints=global_constraints, observer=apo,
+                                transitioner=Transitioner(),
+                                time_resolution=5*u.minute)
+    # The block with its own constraints has the highest priority, so it is
+    # scheduled first
+    blocks = [ObservingBlock(rigel, 10*u.minute, 0, constraints=block_constraints),
+              ObservingBlock(polaris, 10*u.minute, 1)]
+
+    for _ in range(3):
+        schedule = scheduler(blocks, Schedule(start, start + 2*u.hour))
+
+    assert scheduler.constraints is global_constraints
+    if global_constraints is not None:
+        assert len(global_constraints) == 1
+    assert len(block_constraints) == 1
+    assert blocks[0].constraints is block_constraints
+    assert blocks[1].constraints is None
+
+    # The scheduled blocks still keep targets above the horizon
+    assert len(schedule.observing_blocks) == 2
+    for block in schedule.observing_blocks:
+        assert any(isinstance(c, AltitudeConstraint) for c in block.constraints)
+
+
+@pytest.mark.parametrize('scheduler_class', [PriorityScheduler, SequentialScheduler])
+def test_scheduler_no_blocks(scheduler_class):
+    """
+    Scheduling an empty list of blocks gives an empty schedule (#682).
+    """
+    start = Time('2016-02-06 03:00:00')
+    scheduler = scheduler_class(constraints=[], observer=apo,
+                                transitioner=Transitioner(),
+                                time_resolution=5*u.minute)
+    schedule = scheduler([], Schedule(start, start + 2*u.hour))
+    assert schedule.observing_blocks == []
+    assert schedule.scheduled_blocks == []
