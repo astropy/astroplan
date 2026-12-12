@@ -21,6 +21,22 @@
   Circular orbits are unchanged. ``in_secondary_eclipse`` no longer misses part
   of a window that straddles phase 0 or 1. [#672]
 
+- Fix ``SequentialScheduler`` raising ``ValueError: longer block than slot``
+  when the best block would run past the end of the schedule. Such blocks are
+  now skipped, so shorter blocks can still fill the remaining time.
+  ``Schedule.insert_slot`` now raises a ``ValueError`` instead of
+  ``UnboundLocalError`` when the start time is not in any slot. [#664]
+
+- ``TimeConstraint`` accepts 1-D ``Time`` arrays for ``min`` and ``max`` to
+  define several time windows; a time passes if it falls in any of them.
+  [#665]
+
+- Fix ``Observer.moon_phase`` failing when called without a time. It now
+  uses the current time, like ``Observer.tonight``. ``Observer.moon_illumination``
+  now also defaults to the current time, and ``Observer.tonight`` accepts
+  anything ``Time`` accepts (e.g. a string), like the other ``Observer``
+  methods. [#666]
+
 - Deprecate ``download_IERS_A``, which no longer did anything useful, and
   stop calling it on import. astroplan now leaves the IERS tables entirely to
   astropy; upgrade ``astropy-iers-data`` to update the bundled tables. The
