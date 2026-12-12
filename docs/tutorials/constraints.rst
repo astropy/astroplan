@@ -103,6 +103,10 @@ This list of constraints can now be applied to our target list to determine:
     # During what months are the targets ever observable?
     best_months = months_observable(constraints, subaru, targets, time_range)
 
+`~astroplan.weeks_observable` and `~astroplan.days_observable` work the same
+way for weeks and nights; see `~astroplan.observable_interval` for what they
+return.
+
 The `~astroplan.is_observable` and `~astroplan.is_always_observable` functions
 will return boolean arrays which tell you whether or not each target is
 observable given your constraints. Let's print these results in tabular form:
