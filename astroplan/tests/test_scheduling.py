@@ -648,29 +648,32 @@ def test_priority_scheduler_SGP4SatelliteTarget():
     assert scores.shape[0] == 2
 
 
+@pytest.mark.parametrize('global_constraints', [[AtNightConstraint()], None])
 @pytest.mark.parametrize('scheduler_class', [PriorityScheduler, SequentialScheduler])
-def test_scheduler_does_not_modify_constraints(scheduler_class):
+def test_scheduler_does_not_modify_constraints(scheduler_class, global_constraints):
     """
     Running a scheduler, repeatedly, does not change the lists of constraints
     passed to it or to the blocks (#681).
     """
     start = Time('2016-02-06 03:00:00')
-    global_constraints = [AtNightConstraint()]
     block_constraints = [MoonIlluminationConstraint(max=1)]
     scheduler = scheduler_class(constraints=global_constraints, observer=apo,
                                 transitioner=Transitioner(),
                                 time_resolution=5*u.minute)
-    blocks = [ObservingBlock(polaris, 10*u.minute, 0),
-              ObservingBlock(rigel, 10*u.minute, 1, constraints=block_constraints)]
+    # The block with its own constraints has the highest priority, so it is
+    # scheduled first
+    blocks = [ObservingBlock(rigel, 10*u.minute, 0, constraints=block_constraints),
+              ObservingBlock(polaris, 10*u.minute, 1)]
 
     for _ in range(3):
         schedule = scheduler(blocks, Schedule(start, start + 2*u.hour))
 
-    assert global_constraints == scheduler.constraints
-    assert len(global_constraints) == 1
+    assert scheduler.constraints is global_constraints
+    if global_constraints is not None:
+        assert len(global_constraints) == 1
     assert len(block_constraints) == 1
-    assert blocks[0].constraints is None
-    assert blocks[1].constraints is block_constraints
+    assert blocks[0].constraints is block_constraints
+    assert blocks[1].constraints is None
 
     # The scheduled blocks still keep targets above the horizon
     assert len(schedule.observing_blocks) == 2
