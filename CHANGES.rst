@@ -1,6 +1,13 @@
 0.11 (unreleased)
 -----------------
 
+- Add ``use_local_tz`` option to ``plot_altitude``, matching ``plot_airmass``.
+  With ``use_local_tz=True``, both functions now plot data at the actual UTC
+  times and label the time axis in the timezone of the given datetime(s), so
+  ticks and night shading follow daylight saving changes and other times
+  plotted on the same axes line up. A naive datetime or a ``Time`` now warns
+  and falls back to UTC. [#647]
+
 - Add ``observable_interval``, ``weeks_observable`` and ``days_observable``,
   which generalize ``months_observable`` to other intervals. Days are returned
   as ``datetime.date`` objects and weeks as ``(year, ISO week)`` tuples, both

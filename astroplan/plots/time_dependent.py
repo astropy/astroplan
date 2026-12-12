@@ -118,6 +118,26 @@ def _plot_times(time, use_local_tz):
     return time_ut, tzinfo, tzname
 
 
+def _format_time_axis(ax, time_ut, tzinfo, tzname):
+    """
+    Set up the time axis for data plotted at the UTC times ``time_ut``: show
+    the ticks in ``tzinfo`` (UTC if `None`) and label the axis with the local
+    date of the first time and ``tzname``.
+    """
+    import matplotlib.pyplot as plt
+    from matplotlib import dates
+
+    display_tz = tzinfo or datetime.timezone.utc
+    ax.xaxis_date()
+    ax.set_xlim([time_ut[0].plot_date, time_ut[-1].plot_date])
+    ax.xaxis.set_major_locator(dates.AutoDateLocator(tz=display_tz))
+    ax.xaxis.set_major_formatter(dates.DateFormatter('%H:%M', tz=display_tz))
+    plt.setp(ax.get_xticklabels(), rotation=30, ha='right')
+
+    local_date = time_ut.min().to_datetime(timezone=display_tz).date()
+    ax.set_xlabel("Time from {0} [{1}]".format(local_date, tzname))
+
+
 def _shade_nights(ax, observer, start, end):
     """
     Shade the time between sunset and sunrise, including twilight.
@@ -295,8 +315,9 @@ def plot_airmass(targets, observer, time, ax=None, style_kwargs=None,
         that will be shaded. Default is `None`.
 
     use_local_tz : bool
-        If the time is specified in a local timezone, the time will be plotted
-        in that timezone.
+        If ``True`` and ``time`` is a timezone-aware Python datetime, or a list
+        of them in the same timezone, show the time axis in that timezone.
+        Otherwise a warning is issued and UTC is used. Defaults to ``False``.
 
     constraints : `~astroplan.Constraint` or list of `~astroplan.Constraint` (optional)
         Constraint(s) to show on the curves. Each target's curve is drawn
@@ -321,7 +342,6 @@ def plot_airmass(targets, observer, time, ax=None, style_kwargs=None,
         _set_mpl_style_sheet(style_sheet)
 
     import matplotlib.pyplot as plt
-    from matplotlib import dates
 
     # Set up plot axes and style if needed.
     if ax is None:
@@ -336,7 +356,6 @@ def plot_airmass(targets, observer, time, ax=None, style_kwargs=None,
         style_kwargs.setdefault('linestyle', '-')
 
     time_ut, tzinfo, tzname = _plot_times(time, use_local_tz)
-    display_tz = tzinfo or datetime.timezone.utc
 
     if not isinstance(targets, Sequence):
         targets = [targets]
@@ -356,18 +375,12 @@ def plot_airmass(targets, observer, time, ax=None, style_kwargs=None,
         except AttributeError:
             target_name = ''
 
-        # Plot data (against timezone-offset time)
+        # Plot data (at the UTC times; the axis shows the requested timezone)
         _plot_curve(ax, time_ut.plot_date, masked_airmass, target_name, style_kwargs,
                     violated=None if violated is None else violated[i])
 
-    # Format the time axis
-    xlo, xhi = (time_ut[0]), (time_ut[-1])
-    ax.xaxis_date()
-    ax.set_xlim([xlo.plot_date, xhi.plot_date])
-    ax.xaxis.set_major_locator(dates.AutoDateLocator(tz=display_tz))
-    date_formatter = dates.DateFormatter('%H:%M', tz=display_tz)
-    ax.xaxis.set_major_formatter(date_formatter)
-    plt.setp(ax.get_xticklabels(), rotation=30, ha='right')
+    # Format and label the time axis
+    _format_time_axis(ax, time_ut, tzinfo, tzname)
 
     # Shade background during night time
     if brightness_shading:
@@ -389,10 +402,6 @@ def plot_airmass(targets, observer, time, ax=None, style_kwargs=None,
 
     # Set labels.
     ax.set_ylabel("Airmass")
-    local_date = min(time_ut).datetime.replace(
-        tzinfo=datetime.timezone.utc
-    ).astimezone(display_tz).date()
-    ax.set_xlabel("Time from {0} [{1}]".format(local_date, tzname))
 
     if altitude_yaxis and not _has_twin(ax):
         altitude_ticks = np.array([90, 60, 50, 40, 30, 20])
@@ -489,8 +498,9 @@ def plot_altitude(targets, observer, time, ax=None, style_kwargs=None,
         that will be shaded. Default is `None`.
 
     use_local_tz : bool
-        If ``True`` and ``time`` is a timezone-aware Python datetime, plot the
-        time axis in that datetime's local timezone. Defaults to ``False``.
+        If ``True`` and ``time`` is a timezone-aware Python datetime, or a list
+        of them in the same timezone, show the time axis in that timezone.
+        Otherwise a warning is issued and UTC is used. Defaults to ``False``.
 
     constraints : `~astroplan.Constraint` or list of `~astroplan.Constraint` (optional)
         Constraint(s) to show on the curves. Each target's curve is drawn
@@ -508,7 +518,6 @@ def plot_altitude(targets, observer, time, ax=None, style_kwargs=None,
         _set_mpl_style_sheet(style_sheet)
 
     import matplotlib.pyplot as plt
-    from matplotlib import dates
 
     # Set up plot axes and style if needed.
     if ax is None:
@@ -522,7 +531,6 @@ def plot_altitude(targets, observer, time, ax=None, style_kwargs=None,
         style_kwargs.setdefault('linewidth', 1.5)
 
     time_ut, tzinfo, tzname = _plot_times(time, use_local_tz)
-    display_tz = tzinfo or datetime.timezone.utc
 
     if not isinstance(targets, Sequence):
         targets = [targets]
@@ -531,9 +539,9 @@ def plot_altitude(targets, observer, time, ax=None, style_kwargs=None,
     violated = _constraint_violations(constraints, observer, targets, time_ut)
 
     for i, target in enumerate(targets):
-        # Calculate altitude using the actual observation times.
+        # Calculate altitude
         altitude = observer.altaz(time_ut, target).alt
-        # Mask out nonsensical altitudes.
+        # Mask out nonsense altitudes
         masked_altitude = np.ma.array(altitude, mask=altitude < 0)
 
         # Some checks & info for labels.
@@ -542,30 +550,25 @@ def plot_altitude(targets, observer, time, ax=None, style_kwargs=None,
         except AttributeError:
             target_name = ''
 
-        # Plot data using the requested timezone.
+        # Plot data
         _plot_curve(ax, time_ut.plot_date, masked_altitude, target_name, style_kwargs,
                     violated=None if violated is None else violated[i])
 
-    # Format the time axis.
-    xlo, xhi = time_ut[0], time_ut[-1]
-    ax.xaxis_date()
-    ax.set_xlim([xlo.plot_date, xhi.plot_date])
-    ax.xaxis.set_major_locator(dates.AutoDateLocator(tz=display_tz))
-    date_formatter = dates.DateFormatter('%H:%M', tz=display_tz)
-    ax.xaxis.set_major_formatter(date_formatter)
-    plt.setp(ax.get_xticklabels(), rotation=30, ha='right')
+    # Format and label the time axis
+    _format_time_axis(ax, time_ut, tzinfo, tzname)
 
-    # Shade background during night time.
+    # Shade background during night time
     if brightness_shading:
-        _shade_nights(
-            ax, observer, time_ut.min(), time_ut.max()
-        )
+        _shade_nights(ax, observer, time_ut.min(), time_ut.max())
 
-    # Set altitude limits.
+    # Invert y-axis and set limits.
+    # y_lim = ax.get_ylim()
+    # if y_lim[1] > y_lim[0]:
+    #     ax.invert_yaxis()
     ax.set_ylim([min_altitude, max_altitude])
 
-    # Draw lo/hi limit regions, if present.
-    ymax, ymin = ax.get_ylim()
+    # Draw lo/hi limit regions, if present
+    ymax, ymin = ax.get_ylim()       # should be (hi_limit, lo_limit)
 
     if max_region is not None:
         ax.axhspan(ymax, max_region, facecolor='#F9EB4E', alpha=0.10)
@@ -574,14 +577,6 @@ def plot_altitude(targets, observer, time, ax=None, style_kwargs=None,
 
     # Set labels.
     ax.set_ylabel("Altitude")
-    local_date = min(time_ut).datetime.replace(
-        tzinfo=datetime.timezone.utc
-    ).astimezone(display_tz).date()
-    ax.set_xlabel(
-        "Time from {0} [{1}]".format(
-            local_date, tzname
-        )
-    )
 
     if airmass_yaxis and not _has_twin(ax):
         # altitude_ticks = np.array([90, 60, 50, 40, 30, 20])

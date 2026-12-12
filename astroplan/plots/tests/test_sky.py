@@ -1,12 +1,13 @@
 # Licensed under a 3-clause BSD style license - see LICENSE.rst
 import warnings
 import numpy as np
-from astroplan.exceptions import PlotWarning
 import pytest
 
 from astropy.coordinates import EarthLocation, SkyCoord
 from astropy import units as u
 from astropy.time import Time
+
+from astroplan.exceptions import PlotWarning
 
 try:
     import matplotlib  # noqa
@@ -169,22 +170,15 @@ def test_plot_parallactic():
     from astroplan.target import FixedTarget
     from astroplan.plots.time_dependent import plot_parallactic
 
-    location = EarthLocation.from_geodetic(
-        lon=0 * u.deg, lat=51 * u.deg, height=0 * u.m
-    )
+    location = EarthLocation.from_geodetic(lon=0*u.deg, lat=51*u.deg, height=0*u.m)
     observer = Observer(location=location)
-    target = FixedTarget(
-        coord=SkyCoord(ra=10 * u.deg, dec=45 * u.deg),
-        name='test'
-    )
+    target = FixedTarget(coord=SkyCoord(ra=10*u.deg, dec=45*u.deg), name='test')
     time = Time('2024-01-01 00:00:00')
 
     fig, ax = plt.subplots()
-    try:
-        result = plot_parallactic(target, observer, time, ax=ax)
-        assert result is ax
-    finally:
-        plt.close(fig)
+    result = plot_parallactic(target, observer, time, ax=ax)
+    assert result is ax
+    plt.close(fig)
 
 
 def _plot_sky_setup():
