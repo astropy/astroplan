@@ -1,6 +1,26 @@
 0.11 (unreleased)
 -----------------
 
+- Add ``observable_interval``, ``weeks_observable`` and ``days_observable``,
+  which generalize ``months_observable`` to other intervals. Days are returned
+  as ``datetime.date`` objects and weeks as ``(year, ISO week)`` tuples, both
+  labeling each night by the local date on which it starts in the observer's
+  timezone. [#531]
+
+- Fix the default ``time_range`` of ``months_observable`` ending at the start
+  of December 31, so that Dec 31 was never checked. [#531]
+
+- Add a ``constraints`` keyword to ``plot_airmass`` and ``plot_altitude``
+  that draws each target's curve dashed wherever any of the given constraints
+  is not met, and with a thicker line wherever all of them are met. [#548]
+
+- Fix ``EclipsingSystem.next_secondary_eclipse_time`` and
+  ``next_secondary_ingress_egress_time`` ignoring ``eccentricity`` and
+  ``argument_of_periapsis``. They always used phase 0.5, so for an eccentric
+  orbit the times they returned did not agree with ``in_secondary_eclipse``.
+  Circular orbits are unchanged. ``in_secondary_eclipse`` no longer misses part
+  of a window that straddles phase 0 or 1. [#672]
+
 - Fix ``Observer.moon_phase`` failing when called without a time. It now
   uses the current time, like ``Observer.tonight``. ``Observer.moon_illumination``
   now also defaults to the current time, and ``Observer.tonight`` accepts
@@ -10,6 +30,9 @@
 - Add ``HourAngleConstraint`` to constrain a target's hour angle, e.g. to stay
   within the hour angle limits of an equatorial mount. ``min`` and ``max`` are
   angles; if ``min`` is greater than ``max``, the window wraps through 12h. [#560]
+
+- Fix rise, set, transit, twilight, noon and midnight times dropping the
+  ``location`` of the input ``Time``. [#680]
 
 - Fix rise, set, transit, twilight and midnight times coming back masked when
   the next or previous event is slightly more than a day away (e.g. the Sun

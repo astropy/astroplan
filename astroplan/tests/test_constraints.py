@@ -16,6 +16,8 @@ from astroplan.constraints import (
     SunSeparationConstraint,
     MoonSeparationConstraint, MoonIlluminationConstraint,
     TimeConstraint, LocalTimeConstraint, months_observable,
+    observable_interval, weeks_observable, days_observable,
+    _current_year_time_range,
     max_best_rescale, min_best_rescale, PhaseConstraint,
     PrimaryEclipseConstraint, SecondaryEclipseConstraint,
     is_event_observable, MeridianSeparationConstraint,
@@ -656,6 +658,94 @@ def test_months_observable():
     with pytest.warns(MissingConstraintWarning):
         constraints = [AtNightConstraint.twilight_astronomical()]
         months_observable(constraints, obs, targets, time_range)
+
+
+def test_months_observable_never_observable():
+    obs = Observer(latitude=0*u.deg, longitude=0*u.deg, elevation=0*u.m)
+    # Never above 80 degrees altitude from the equator
+    target = FixedTarget(SkyCoord(ra=6*u.hourangle, dec=-80*u.deg))
+    constraints = [AltitudeConstraint(min=80*u.deg),
+                   AtNightConstraint.twilight_astronomical()]
+    time_range = Time(['2014-12-25', '2015-01-05'])
+    for func in (months_observable, weeks_observable, days_observable):
+        result = func(constraints, obs, [target], time_range)
+        assert result == [set()]
+        assert isinstance(result[0], set)
+
+
+def test_observable_interval_across_new_year():
+    obs = Observer(latitude=0*u.deg, longitude=0*u.deg, elevation=0*u.m)
+    # Transits near local midnight in late December
+    targets = [FixedTarget(SkyCoord(ra=6*u.hourangle, dec=0*u.deg)),
+               FixedTarget(SkyCoord(ra=6*u.hourangle, dec=-80*u.deg))]
+    constraints = [AltitudeConstraint(min=80*u.deg),
+                   AtNightConstraint.twilight_astronomical()]
+    time_range = Time(['2014-12-25', '2015-01-05'])
+
+    # The range starts at midnight, in the night that began on Dec 24, and
+    # ends at midnight, in the night that began on Jan 4.
+    nights = {dt.date(2014, 12, 24) + dt.timedelta(days=n) for n in range(12)}
+    assert days_observable(constraints, obs, targets, time_range) == [nights, set()]
+    # Dec 29 2014 is the first day of ISO week 1 of 2015
+    assert weeks_observable(constraints, obs, targets, time_range) == [
+        {(2014, 52), (2015, 1)}, set()]
+    assert months_observable(constraints, obs, targets, time_range) == [
+        {12, 1}, set()]
+
+    for interval, func in [('days', days_observable),
+                           ('weeks', weeks_observable),
+                           ('months', months_observable)]:
+        assert (observable_interval(constraints, obs, targets, time_range,
+                                    interval=interval) ==
+                func(constraints, obs, targets, time_range))
+
+
+def test_days_observable_local_nights():
+    target = FixedTarget(SkyCoord(ra=6*u.hourangle, dec=0*u.deg))
+
+    # Observable either side of 00:00 UTC, which is local midnight here
+    obs = Observer(latitude=0*u.deg, longitude=0*u.deg, elevation=0*u.m)
+    constraints = [AltitudeConstraint(min=80*u.deg),
+                   AtNightConstraint.twilight_astronomical()]
+    time_range = Time(['2014-12-24 20:00', '2014-12-25 04:00'])
+    assert days_observable(constraints, obs, [target], time_range) == [
+        {dt.date(2014, 12, 24)}]
+
+    # Observable from about 09:30 to 18:00 UTC, i.e. one night in Brisbane
+    # (UTC+10) that a UTC noon-to-noon split would cut in two
+    obs = Observer(latitude=0*u.deg, longitude=150*u.deg, elevation=0*u.m,
+                   timezone='Australia/Brisbane')
+    constraints = [AltitudeConstraint(min=20*u.deg),
+                   AtNightConstraint.twilight_astronomical()]
+    time_range = Time(['2014-12-25 06:00', '2014-12-25 22:00'])
+    assert days_observable(constraints, obs, [target], time_range) == [
+        {dt.date(2014, 12, 25)}]
+    assert weeks_observable(constraints, obs, [target], time_range) == [
+        {(2014, 52)}]
+
+
+def test_observable_interval_errors_and_warnings():
+    obs = Observer(latitude=0*u.deg, longitude=0*u.deg, elevation=0*u.m)
+    target = FixedTarget(SkyCoord(ra=6*u.hourangle, dec=0*u.deg))
+    time_range = Time(['2014-12-25', '2014-12-26'])
+
+    with pytest.raises(ValueError, match="interval must be one of"):
+        observable_interval(AltitudeConstraint(min=80*u.deg), obs, [target],
+                            time_range, interval='years')
+
+    # The warning names the function that was called
+    constraints = [AtNightConstraint.twilight_astronomical()]
+    for func in (observable_interval, months_observable, weeks_observable,
+                 days_observable):
+        with pytest.warns(MissingConstraintWarning, match=func.__name__):
+            func(constraints, obs, [target], time_range)
+
+
+def test_current_year_time_range_includes_dec_31():
+    times = time_grid_from_range(_current_year_time_range)
+    year = _current_year_time_range[0].datetime.year
+    assert times[0].datetime == dt.datetime(year, 1, 1)
+    assert times[-1].datetime.date() == dt.date(year, 12, 31)
 
 
 def test_rescale_minmax():
