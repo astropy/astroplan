@@ -40,36 +40,44 @@ Defining Objects
 Say we want to look at the Summer Triangle (Altair, Deneb, and Vega) using the
 Subaru Telescope.
 
-First, we define our `~astroplan.Observer` object:
+First, we define our `~astroplan.Observer` object from the telescope's
+location:
 
 .. code-block:: python
 
+    >>> import astropy.units as u
+    >>> from astropy.coordinates import EarthLocation
     >>> from astroplan import Observer
 
-    >>> subaru = Observer.at_site('subaru')
+    >>> location = EarthLocation.from_geodetic('-155d28m48.900s', '+19d49m42.600s',
+    ...                                        4163 * u.m)
+    >>> subaru = Observer(name='Subaru Telescope', location=location)
+
+Many observatories are also known by name, so with an internet connection
+``Observer.at_site('subaru')`` gives you the same observer without looking up
+its location.
 
 Then, we define our `~astroplan.FixedTarget`'s, since the Summer Triangle is
 fixed with respect to the celestial sphere (if we ignore the relatively small
-proper motion). We will use the `~astroplan.FixedTarget.from_name` class method,
-which queries the CDS name resolver for your target's coordinates (giving you
-the power of SIMBAD!):
+proper motion). We enter their coordinates:
 
 .. code-block:: python
 
     >>> from astropy.coordinates import SkyCoord
     >>> from astroplan import FixedTarget
 
-    >>> altair = FixedTarget.from_name('Altair')
-    >>> vega = FixedTarget.from_name('Vega')
+    >>> altair = FixedTarget(name='Altair',
+    ...                      coord=SkyCoord('19h50m47.6s', '+08d52m12.0s', frame='icrs'))
+    >>> vega = FixedTarget(name='Vega',
+    ...                    coord=SkyCoord('18h36m56.5s', '+38d47m06.6s', frame='icrs'))
+    >>> deneb = FixedTarget(name='Deneb',
+    ...                     coord=SkyCoord('20h41m25.9s', '+45d16m49.3s', frame='icrs'))
 
+With an internet connection, you can instead look up a target's coordinates by
+name with the `~astroplan.FixedTarget.from_name` class method, which queries
+the CDS name resolver (giving you the power of SIMBAD!)::
 
-For objects that can't be resolved with `~astroplan.FixedTarget.from_name`, you
-can enter coordinates manually:
-
-.. code-block:: python
-
-    >>> coordinates = SkyCoord('20h41m25.9s', '+45d16m49.3s', frame='icrs')
-    >>> deneb = FixedTarget(name='Deneb', coord=coordinates)
+    altair = FixedTarget.from_name('Altair')
 
 We also have to define a `~astropy.time.Time` (in UTC) at which we wish to
 observe.  Here, we pick 2AM local time, which is noon UTC during the
