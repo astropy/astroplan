@@ -1,6 +1,9 @@
 0.11 (unreleased)
 -----------------
 
+- Fix rise, set and twilight times raising ``IndexError`` when the input
+  ``Time`` has an array of locations, one per time. [#692]
+
 - Add ``use_local_tz`` option to ``plot_altitude``, matching ``plot_airmass``.
   With ``use_local_tz=True``, both functions now plot data at the actual UTC
   times and label the time axis in the timezone of the given datetime(s), so

@@ -1753,3 +1753,52 @@ def test_event_time_preserves_location(method, which):
     # An input time without a location still gives one without a location
     result = getattr(obs, method)(Time('2026-12-01'), which=which)
     assert result.location is None
+
+
+@pytest.mark.parametrize('which', ['next', 'previous', 'nearest'])
+@pytest.mark.parametrize('method', ['sun_set_time', 'sun_rise_time', 'noon',
+                                    'midnight', 'twilight_evening_astronomical',
+                                    'moon_rise_time'])
+def test_event_time_array_location(method, which):
+    """
+    Event times work for a time with one location per element (#688).
+    """
+    obs = Observer.at_site('Subaru')
+    locations = EarthLocation.from_geodetic([obs.longitude.deg] * 3,
+                                            [obs.latitude.deg] * 3,
+                                            [obs.elevation.value] * 3)
+    dates = ['2026-12-01', '2026-12-02', '2026-12-03']
+    times = Time(dates, location=locations)
+
+    result = getattr(obs, method)(times, which=which)
+    expected = getattr(obs, method)(Time(dates), which=which)
+    assert result.shape == (3,)
+    assert result.location.shape == (3,)
+    assert_allclose(result.jd, expected.jd, atol=1e-9, rtol=0)
+
+
+def test_target_event_time_array_location():
+    """
+    Target rise/set/transit times work for a time with one location per
+    element, also with ``grid_times_targets=True`` (#688).
+    """
+    obs = Observer.at_site('Subaru')
+    locations = EarthLocation.from_geodetic([obs.longitude.deg] * 3,
+                                            [obs.latitude.deg] * 3,
+                                            [obs.elevation.value] * 3)
+    dates = ['2026-12-01', '2026-12-02', '2026-12-03']
+    times = Time(dates, location=locations)
+    targets = [FixedTarget(SkyCoord(10*u.deg, 20*u.deg), name='a'),
+               FixedTarget(SkyCoord(200*u.deg, -20*u.deg), name='b')]
+
+    for method in ['target_rise_time', 'target_meridian_transit_time',
+                   'target_meridian_antitransit_time']:
+        result = getattr(obs, method)(times, targets[0])
+        expected = getattr(obs, method)(Time(dates), targets[0])
+        assert result.shape == (3,)
+        assert_allclose(result.jd, expected.jd, atol=1e-9, rtol=0)
+
+    result = obs.target_set_time(times, targets, grid_times_targets=True)
+    expected = obs.target_set_time(Time(dates), targets, grid_times_targets=True)
+    assert result.shape == (2, 3)
+    assert_allclose(result.jd, expected.jd, atol=1e-9, rtol=0)
