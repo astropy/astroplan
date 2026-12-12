@@ -1764,7 +1764,7 @@ def test_event_time_array_location(method, which):
     """
     Event times work for a time with one location per element (#688).
     """
-    obs = Observer.at_site('Subaru')
+    obs = site_observer('Subaru')
     locations = EarthLocation.from_geodetic([obs.longitude.deg] * 3,
                                             [obs.latitude.deg] * 3,
                                             [obs.elevation.value] * 3)
@@ -1783,7 +1783,7 @@ def test_target_event_time_array_location():
     Target rise/set/transit times work for a time with one location per
     element, also with ``grid_times_targets=True`` (#688).
     """
-    obs = Observer.at_site('Subaru')
+    obs = site_observer('Subaru')
     locations = EarthLocation.from_geodetic([obs.longitude.deg] * 3,
                                             [obs.latitude.deg] * 3,
                                             [obs.elevation.value] * 3)
