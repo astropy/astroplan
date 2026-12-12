@@ -165,7 +165,9 @@ the positions of the targets throughout the time range:
     time_range = Time(["2015-08-01 06:00", "2015-08-01 12:00"])
     time_grid = time_grid_from_range(time_range)
 
-    subaru = Observer.at_site("Subaru")
+    from astropy.coordinates import EarthLocation
+    subaru = Observer(location=EarthLocation.from_geodetic(204.5238888888889*u.deg, 19.825555555555557*u.deg, 4139*u.m),
+                      name='Subaru')
 
     target_table_string = """# name ra_degrees dec_degrees
     Polaris 37.95456067 89.26410897
@@ -272,10 +274,13 @@ satisfied.
     import matplotlib.pyplot as plt
 
     # Specify observer at Keck Observatory:
-    keck = Observer.at_site('Keck')
+    from astropy.coordinates import EarthLocation
+    keck = Observer(location=EarthLocation.from_geodetic(204.52166666666668*u.deg, 19.828333333333333*u.deg, 4160*u.m),
+                    name='Keck')
 
-    # Use Sesame name resolver to get coordinates for Praesepe:
-    target = FixedTarget.from_name("Praesepe")
+    # Coordinates of Praesepe:
+    from astropy.coordinates import SkyCoord
+    target = FixedTarget(SkyCoord('08h40m13.00s', '+19d37m16.00s'), name='Praesepe')
 
     # Define observing constraints:
     constraints = [AtNightConstraint.twilight_astronomical(),
