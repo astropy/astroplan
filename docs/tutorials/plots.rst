@@ -511,7 +511,9 @@ any plotting function:
     import matplotlib.pyplot as plt
 
     vega = FixedTarget(coord=SkyCoord(ra=279.23473479*u.deg, dec=38.78368896*u.deg))
-    apo = Observer.at_site('APO')
+    from astropy.coordinates import EarthLocation
+    apo = Observer(location=EarthLocation.from_geodetic(254.17999999999998*u.deg, 32.78*u.deg, 2798*u.m),
+                   name='APO')
 
     plot_airmass(vega, apo, Time('2005-01-02 19:00') + np.linspace(-5, 5, 20)*u.hour,
                  style_sheet=dark_style_sheet)
@@ -544,13 +546,16 @@ right side of the axis with the altitudes in degrees using the
 .. plot::
 
     from astroplan.plots import plot_airmass
+    import astropy.units as u
     import matplotlib.pyplot as plt
+    from astropy.coordinates import EarthLocation, SkyCoord
     from astropy.time import Time
     from astroplan import FixedTarget, Observer
 
     time = Time('2018-01-02 19:00')
-    target = FixedTarget.from_name('HD 189733')
-    apo = Observer.at_site('APO')
+    target = FixedTarget(SkyCoord('20h00m43.71s', '+22d42m39.07s'), name='HD 189733')
+    apo = Observer(location=EarthLocation.from_geodetic(254.17999999999998*u.deg, 32.78*u.deg, 2798*u.m),
+                   name='APO')
     plot_airmass(target, apo, time, brightness_shading=True, altitude_yaxis=True)
     plt.tight_layout()
     plt.show()

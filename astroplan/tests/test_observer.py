@@ -18,6 +18,7 @@ from numpy.testing import assert_allclose
 
 # Package
 from astroplan.observer import Observer
+from astroplan.tests.sites import site_location, site_observer
 from astroplan.target import FixedTarget, AltAzTarget, MoonFlag, SunFlag
 from astroplan.exceptions import TargetAlwaysUpWarning, TargetNeverUpWarning
 
@@ -355,7 +356,7 @@ def test_parallactic_angle_frames():
     The parallactic angle should not depend on the frame the target is given
     in, and should be consistent with the apparent HADec frame.
     """
-    obs = Observer.at_site('Subaru')
+    obs = site_observer('Subaru')
     time = Time('2026-10-16 10:00:00')
     target_icrs = SkyCoord(90*u.deg, 80*u.deg)
     target_fk5 = target_icrs.transform_to(FK5(equinox='J2030'))
@@ -381,7 +382,7 @@ def test_parallactic_angle_frames():
 
 
 def test_parallactic_angle_flags_and_grid():
-    obs = Observer.at_site('Subaru')
+    obs = site_observer('Subaru')
     time = Time('2026-10-16 10:00:00')
 
     moon = get_body('moon', time, location=obs.location)
@@ -400,7 +401,7 @@ def test_parallactic_angle_flags_and_grid():
 
 
 def test_parallactic_angle_kind_deprecated():
-    obs = Observer.at_site('Subaru')
+    obs = site_observer('Subaru')
     time = Time('2026-10-16 10:00:00')
     target = SkyCoord(0*u.deg, -30*u.deg)
     with pytest.warns(AstropyDeprecationWarning):
@@ -1256,7 +1257,7 @@ def test_is_night():
 
 
 def test_get_body_matches_uncached():
-    obs = Observer.at_site('APO')
+    obs = site_observer('APO')
     times = Time('2020-01-01 00:00') + np.arange(5) * u.hour
     cached = obs.get_body('moon', times)
     direct = get_body('moon', times, location=obs.location)
@@ -1266,7 +1267,7 @@ def test_get_body_matches_uncached():
 
 
 def test_get_body_cache_key_ephemeris():
-    obs = Observer.at_site('APO')
+    obs = site_observer('APO')
     time = Time('2020-01-01 00:00')
     moon = obs.get_body('moon', time)
     assert obs.get_body('moon', time) is moon
@@ -1277,7 +1278,7 @@ def test_get_body_cache_key_ephemeris():
 
 
 def test_get_body_cache_can_be_disabled():
-    obs = Observer.at_site('APO')
+    obs = site_observer('APO')
     obs.body_cache_size = 0
     time = Time('2020-01-01 00:00')
     sun = obs.get_body('sun', time)
@@ -1300,7 +1301,7 @@ def test_get_body_ephemeris_changes_result():
 
 
 def test_get_body_cache_key_time_scale():
-    obs = Observer.at_site('APO')
+    obs = site_observer('APO')
     jd = 2458849.5
     moon_utc = obs.get_body('moon', Time(jd, format='jd', scale='utc'))
     moon_tt = obs.get_body('moon', Time(jd, format='jd', scale='tt'))
@@ -1309,10 +1310,10 @@ def test_get_body_cache_key_time_scale():
 
 
 def test_get_body_cache_key_location():
-    obs = Observer.at_site('APO')
+    obs = site_observer('APO')
     time = Time('2020-01-01 00:00')
     moon_apo = obs.get_body('moon', time)
-    obs.location = EarthLocation.of_site('Keck')
+    obs.location = site_location('Keck')
     moon_keck = obs.get_body('moon', time)
     assert moon_apo is not moon_keck
     # compare the raw topocentric coordinates (separation() would transform
@@ -1321,7 +1322,7 @@ def test_get_body_cache_key_location():
 
 
 def test_get_body_cache_is_bounded():
-    obs = Observer.at_site('APO')
+    obs = site_observer('APO')
     times = Time('2020-01-01 00:00') + np.arange(obs.body_cache_size + 5) * u.day
     for time in times:
         obs.get_body('sun', time)
@@ -1737,7 +1738,7 @@ def test_event_time_preserves_location(method, which):
     """
     Event times should keep the ``location`` of the input time.
     """
-    obs = Observer.at_site('Subaru')
+    obs = site_observer('Subaru')
     time = Time('2026-12-01', location=obs.location)
 
     result = getattr(obs, method)(time, which=which)
