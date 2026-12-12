@@ -1723,3 +1723,28 @@ def test_eq_observer():
 
     obs5 = Observer.at_site('Subaru', timezone='US/Hawaii')
     assert obs4 == obs5
+
+
+@pytest.mark.parametrize('which', ['next', 'previous', 'nearest'])
+@pytest.mark.parametrize('method', ['sun_set_time', 'sun_rise_time', 'noon',
+                                    'midnight', 'twilight_evening_astronomical'])
+def test_event_time_preserves_location(method, which):
+    """
+    Event times should keep the ``location`` of the input time.
+    """
+    obs = Observer.at_site('Subaru')
+    time = Time('2026-12-01', location=obs.location)
+
+    result = getattr(obs, method)(time, which=which)
+    assert result.location is not None
+    assert result.location == time.location
+
+    # Array input keeps the location too
+    times = time + [0, 1] * u.day
+    result = getattr(obs, method)(times, which=which)
+    assert result.shape == (2,)
+    assert result.location == time.location
+
+    # An input time without a location still gives one without a location
+    result = getattr(obs, method)(Time('2026-12-01'), which=which)
+    assert result.location is None
