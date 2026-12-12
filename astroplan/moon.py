@@ -49,7 +49,7 @@ def moon_phase_angle(time, ephemeris=None, observer=None):
         moon = get_body("moon", time, ephemeris=ephemeris)
     else:
         moon = _geocentric(observer.get_body("moon", time, ephemeris=ephemeris))
-        sun = observer.get_body("sun", time, compute=False)
+        sun = observer.get_body("sun", time, ephemeris=ephemeris, compute=False)
         sun = get_sun(time) if sun is None else _geocentric(sun)
     elongation = sun.separation(moon)
     return np.arctan2(sun.distance*np.sin(elongation),
