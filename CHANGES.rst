@@ -1,6 +1,15 @@
 0.11 (unreleased)
 -----------------
 
+- ``EclipsingSystem.next_primary_eclipse_time``, ``next_secondary_eclipse_time``
+  and the matching ``*_ingress_egress_time`` methods now accept an array
+  ``time``. The secondary methods raised ``ValueError`` for one, and the
+  primary methods paired times with eclipses elementwise, giving wrong times
+  for ``n_eclipses > 1``. Results now have shape
+  ``time.shape + (n_eclipses,)``, plus a trailing axis of 2 for ingress and
+  egress, so an array ``time`` with ``n_eclipses=1`` gives shape ``(N, 1)``
+  rather than ``(N,)``. Scalar ``time`` results are unchanged. [#693]
+
 - Add ``use_local_tz`` option to ``plot_altitude``, matching ``plot_airmass``.
   With ``use_local_tz=True``, both functions now plot data at the actual UTC
   times and label the time axis in the timezone of the given datetime(s), so

@@ -130,3 +130,45 @@ def test_next_secondary_eclipse_eccentric():
     assert es.in_secondary_eclipse(ing_egr[0, 1] - 1*u.min)
     assert not es.in_secondary_eclipse(ing_egr[0, 0] - 1*u.min)
     assert not es.in_secondary_eclipse(ing_egr[0, 1] + 1*u.min)
+
+
+def test_next_eclipse_times_array_input():
+    """
+    With an array ``time``, the next eclipse methods give the next
+    ``n_eclipses`` events after each time (#690).
+    """
+    epoch = Time('2016-01-01 00:00')
+    period = 10*u.day
+    es = EclipsingSystem(primary_eclipse_time=epoch, orbital_period=period,
+                         duration=2*u.hour)
+    times = epoch + [1, 6]*u.day
+
+    primary = es.next_primary_eclipse_time(times, n_eclipses=2)
+    assert primary.shape == (2, 2)
+    assert_allclose(primary.jd, (epoch + [[10, 20], [10, 20]]*u.day).jd)
+
+    secondary = es.next_secondary_eclipse_time(times, n_eclipses=3)
+    assert secondary.shape == (2, 3)
+    assert_allclose(secondary.jd,
+                    (epoch + [[5, 15, 25], [15, 25, 35]]*u.day).jd)
+
+    # Each element matches the scalar result, for 2D input too, also for an
+    # eccentric orbit
+    es_ecc = EclipsingSystem(primary_eclipse_time=epoch, orbital_period=period,
+                             duration=2*u.hour, eccentricity=0.3,
+                             argument_of_periapsis=0.5)
+    times_2d = epoch + np.arange(0, 12, 2).reshape(2, 3)*u.day
+    for system in [es, es_ecc]:
+        for method, shape in [('next_primary_eclipse_time', (2, 3, 4)),
+                              ('next_secondary_eclipse_time', (2, 3, 4)),
+                              ('next_primary_ingress_egress_time', (2, 3, 4, 2)),
+                              ('next_secondary_ingress_egress_time', (2, 3, 4, 2))]:
+            result = getattr(system, method)(times_2d, n_eclipses=4)
+            assert result.shape == shape
+            for idx in np.ndindex(times_2d.shape):
+                expected = getattr(system, method)(times_2d[idx], n_eclipses=4)
+                assert_allclose(result[idx].jd, expected.jd, rtol=0, atol=1e-9)
+
+    # Scalar input keeps its shape
+    assert es.next_primary_eclipse_time(epoch).shape == (1,)
+    assert es.next_secondary_ingress_egress_time(epoch, n_eclipses=3).shape == (3, 2)
