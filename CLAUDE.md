@@ -30,7 +30,7 @@ Test configuration notes (from `pyproject.toml`):
 - Docs `.rst` files under `docs/` are doctested, so code examples in tutorials must actually run. Exceptions: files marked `.. doctest-skip-all` (e.g. `docs/tutorials/periodic.rst`, whose printed outputs can go stale) and `.. plot::` directives, which only run in `tox -e build_docs`.
 - `xfail_strict = true`.
 - Plot tests in `astroplan/plots/tests/` use `@pytest.mark.mpl_image_compare` with baselines in `baseline_images/`; the images are only compared when pytest is run with `--mpl` (CI does this in the `py314-test-image` tox env, which pins matplotlib to the version the baselines were made with; failures upload a `results/` diff summary). Regenerate with `pytest <test> --mpl-generate-path=astroplan/plots/tests/baseline_images` using that pinned matplotlib, visually check the result before committing, and bump the pin in `tox.ini` whenever baselines are regenerated with a newer matplotlib.
-- Tests needing the network (e.g. `FixedTarget.from_name`, `Observer.at_site` for non-builtin sites) must be marked `@pytest.mark.remote_data`.
+- Tests needing the network (e.g. `FixedTarget.from_name`, `Observer.at_site`) must be marked `@pytest.mark.remote_data`. `Observer.at_site`/`EarthLocation.of_site` download astropy's `sites.json` on first use (CI starts with an empty cache), so in unmarked tests use `astroplan.tests.sites.site_observer`/`site_location`, and build targets from coordinates. Doctests in `docs/` that run (files without `.. doctest-skip-all`) and `.. plot::` code must not use `from_name` or `at_site` either. To check, run the suite with sockets blocked and an empty `XDG_CACHE_HOME`.
 
 ## Architecture
 
