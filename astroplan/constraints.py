@@ -14,7 +14,7 @@ from abc import ABCMeta, abstractmethod
 import astropy.units as u
 import numpy as np
 from astropy import table
-from astropy.coordinates import Angle, Galactic, SkyCoord
+from astropy.coordinates import Angle, Galactic, SkyCoord, solar_system_ephemeris
 from astropy.time import Time
 from numpy.lib.stride_tricks import as_strided
 
@@ -40,6 +40,22 @@ _current_year_time_range = Time(  # needed for backward compatibility
     [str(_current_year) + '-01-01',
      str(_current_year + 1) + '-01-01']
 )
+
+
+def _atmosphere_cache_key(observer, force_zero_pressure=False):
+    """
+    Make a hashable key from the atmospheric settings of ``observer`` used for
+    refraction, so cached altitudes computed with other settings are not reused.
+    """
+    def hashable(value):
+        if value is None:
+            return None
+        value = u.Quantity(value)
+        return (float(value.value), value.unit.to_string())
+
+    pressure = 0 if force_zero_pressure else observer.pressure
+    return (hashable(pressure), hashable(observer.temperature),
+            hashable(observer.relative_humidity))
 
 
 def _get_altaz(times, observer, targets, force_zero_pressure=False):
@@ -71,8 +87,9 @@ def _get_altaz(times, observer, targets, force_zero_pressure=False):
     if not hasattr(observer, '_altaz_cache'):
         observer._altaz_cache = {}
 
-    # convert times, targets to tuple for hashing
-    aakey = _make_cache_key(times, targets)
+    # convert times, targets and atmospheric settings to tuple for hashing
+    aakey = (_make_cache_key(times, targets)
+             + _atmosphere_cache_key(observer, force_zero_pressure))
 
     if aakey not in observer._altaz_cache:
         try:
@@ -90,7 +107,7 @@ def _get_altaz(times, observer, targets, force_zero_pressure=False):
     return observer._altaz_cache[aakey]
 
 
-def _get_moon_data(times, observer, force_zero_pressure=False):
+def _get_moon_data(times, observer, force_zero_pressure=False, ephemeris=None):
     """
     Calculate moon altitude az and illumination for an array of times for
     ``observer``.
@@ -105,6 +122,9 @@ def _get_moon_data(times, observer, force_zero_pressure=False):
         The observer who has constraints ``constraints``.
     force_zero_pressure : bool
         Forcefully use 0 pressure.
+    ephemeris : str, optional
+        Ephemeris to use.  If not given, use the one set with
+        `~astropy.coordinates.solar_system_ephemeris`.
 
     Returns
     -------
@@ -117,8 +137,10 @@ def _get_moon_data(times, observer, force_zero_pressure=False):
     if not hasattr(observer, '_moon_cache'):
         observer._moon_cache = {}
 
-    # convert times to tuple for hashing
-    aakey = _make_cache_key(times, 'moon')
+    # convert times, atmospheric settings and ephemeris to tuple for hashing
+    aakey = (_make_cache_key(times, 'moon')
+             + _atmosphere_cache_key(observer, force_zero_pressure)
+             + (ephemeris or solar_system_ephemeris.get(),))
 
     if aakey not in observer._moon_cache:
         try:
@@ -126,8 +148,9 @@ def _get_moon_data(times, observer, force_zero_pressure=False):
                 observer_old_pressure = observer.pressure
                 observer.pressure = 0
 
-            altaz = observer.moon_altaz(times)
-            illumination = np.array(moon_illumination(times, observer=observer))
+            altaz = observer.moon_altaz(times, ephemeris=ephemeris)
+            illumination = np.array(moon_illumination(times, ephemeris=ephemeris,
+                                                      observer=observer))
             observer._moon_cache[aakey] = dict(times=times,
                                                illum=illumination,
                                                altaz=altaz)
@@ -307,7 +330,8 @@ class AltitudeConstraint(Constraint):
             uppermask = alt <= self.max
             return lowermask & uppermask
         else:
-            return max_best_rescale(alt, self.min, self.max, greater_than_max=0)
+            return max_best_rescale(alt.to_value(u.deg), self.min.to_value(u.deg),
+                                    self.max.to_value(u.deg), greater_than_max=0)
 
 
 class AirmassConstraint(AltitudeConstraint):
@@ -371,9 +395,9 @@ class AirmassConstraint(AltitudeConstraint):
 
 class AtNightConstraint(Constraint):
     """
-    Constrain the Sun to be below ``horizon``.
+    Constrain the Sun to be below ``max_solar_altitude``.
     """
-    @u.quantity_input(horizon=u.deg)
+    @u.quantity_input(max_solar_altitude=u.deg)
     def __init__(self, max_solar_altitude=0*u.deg, force_pressure_zero=True):
         """
         Parameters
@@ -415,7 +439,8 @@ class AtNightConstraint(Constraint):
         if not hasattr(observer, '_altaz_cache'):
             observer._altaz_cache = {}
 
-        aakey = _make_cache_key(times, 'sun')
+        aakey = (_make_cache_key(times, 'sun')
+                 + _atmosphere_cache_key(observer, self.force_pressure_zero))
 
         if aakey not in observer._altaz_cache:
             try:
@@ -643,7 +668,7 @@ class MoonIlluminationConstraint(Constraint):
 
     def compute_constraint(self, times, observer, targets):
         # first is the moon up?
-        cached_moon = _get_moon_data(times, observer)
+        cached_moon = _get_moon_data(times, observer, ephemeris=self.ephemeris)
         moon_alt = cached_moon['altaz'].alt
         moon_down_mask = moon_alt < 0
         moon_up_mask = moon_alt >= 0

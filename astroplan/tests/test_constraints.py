@@ -6,8 +6,11 @@ import numpy as np
 import pytest
 from astropy.coordinates import (Angle, EarthLocation, Galactic, HADec, SkyCoord,
                                  get_sun, get_body)
+from astropy.tests.helper import assert_quantity_allclose
 from astropy.time import Time
+from numpy.testing import assert_allclose
 
+from astroplan import constraints as constraints_module
 from astroplan.constraints import (
     AltitudeConstraint, AirmassConstraint, AtNightConstraint,
     is_observable, is_always_observable, observability_table,
@@ -21,7 +24,7 @@ from astroplan.constraints import (
     max_best_rescale, min_best_rescale, PhaseConstraint,
     PrimaryEclipseConstraint, SecondaryEclipseConstraint,
     is_event_observable, MeridianSeparationConstraint,
-    HourAngleConstraint)
+    HourAngleConstraint, _get_altaz)
 from astroplan.exceptions import MissingConstraintWarning
 from astroplan.observer import Observer
 from astroplan.tests.sites import site_observer
@@ -923,3 +926,115 @@ def test_event_observable():
                     False]]
 
     assert np.all(observable == np.array(cetd_answer))
+
+
+def test_solar_altitude_cache_respects_atmosphere():
+    """
+    Cached solar altitudes are not reused for other refraction settings.
+    """
+    times = Time('2026-03-01 01:00') + np.linspace(-30, 30, 5)*u.min
+
+    def fresh_altitudes(force_pressure_zero):
+        observer = site_observer('APO', pressure=1*u.bar, temperature=10*u.deg_C)
+        constraint = AtNightConstraint(force_pressure_zero=force_pressure_zero)
+        return constraint._get_solar_altitudes(times, observer, None)
+
+    without_refraction = fresh_altitudes(True)
+    with_refraction = fresh_altitudes(False)
+    assert np.all(with_refraction > without_refraction)
+
+    # Evaluating both on the same observer gives each its own result,
+    # in either order
+    for order in [(True, False), (False, True)]:
+        observer = site_observer('APO', pressure=1*u.bar, temperature=10*u.deg_C)
+        for force_pressure_zero in order:
+            altitude = AtNightConstraint(force_pressure_zero=force_pressure_zero
+                                         )._get_solar_altitudes(times, observer, None)
+            expected = without_refraction if force_pressure_zero else with_refraction
+            assert_quantity_allclose(altitude, expected)
+
+    # Changing the observer's pressure is not hidden by the cache either
+    observer = site_observer('APO', pressure=1*u.bar, temperature=10*u.deg_C)
+    constraint = AtNightConstraint(force_pressure_zero=False)
+    assert_quantity_allclose(constraint._get_solar_altitudes(times, observer, None),
+                             with_refraction)
+    observer.pressure = 0*u.bar
+    assert_quantity_allclose(constraint._get_solar_altitudes(times, observer, None),
+                             without_refraction)
+
+
+def test_altaz_cache_respects_atmosphere():
+    """
+    Cached target altitudes are not reused after the observer's pressure
+    changes.
+    """
+    times = Time('2026-03-01 06:00') + np.linspace(0, 2, 5)*u.hour
+    observer = site_observer('APO', pressure=1*u.bar, temperature=10*u.deg_C)
+    target = FixedTarget(SkyCoord(10*u.deg, 5*u.deg), name='low')
+    refracted = _get_altaz(times, observer, target)['altaz'].alt
+    unrefracted = _get_altaz(times, observer, target,
+                             force_zero_pressure=True)['altaz'].alt
+    assert np.all(refracted > unrefracted)
+    observer.pressure = 0*u.bar
+    assert_quantity_allclose(_get_altaz(times, observer, target)['altaz'].alt,
+                             unrefracted)
+
+
+def test_at_night_max_solar_altitude_units():
+    """
+    ``max_solar_altitude`` is checked for angle units when the constraint is
+    created.
+    """
+    assert AtNightConstraint(max_solar_altitude=-0.2*u.rad).max_solar_altitude.unit == u.rad
+    with pytest.raises(TypeError):
+        AtNightConstraint(max_solar_altitude=-6)
+    with pytest.raises(u.UnitsError):
+        AtNightConstraint(max_solar_altitude=-6*u.m)
+
+
+def test_moon_illumination_uses_ephemeris(monkeypatch):
+    """
+    ``MoonIlluminationConstraint`` passes its ``ephemeris`` on to the Moon
+    position and illumination calculations, and caches per ephemeris.
+    """
+    calls = []
+    original_moon_altaz = Observer.moon_altaz
+    original_moon_illumination = constraints_module.moon_illumination
+
+    def moon_altaz(self, time, ephemeris=None):
+        calls.append(('altaz', ephemeris))
+        return original_moon_altaz(self, time, ephemeris='builtin')
+
+    def moon_illumination(time, ephemeris=None, observer=None):
+        calls.append(('illumination', ephemeris))
+        return original_moon_illumination(time, ephemeris='builtin', observer=observer)
+
+    monkeypatch.setattr(Observer, 'moon_altaz', moon_altaz)
+    monkeypatch.setattr(constraints_module, 'moon_illumination', moon_illumination)
+
+    times = Time(["2015-08-28 03:30", "2015-09-05 10:30"])
+    apo = site_observer('APO')
+    expected = MoonIlluminationConstraint(min=0.2, max=0.8)(apo, None, times=times)
+    assert calls == [('altaz', None), ('illumination', None)]
+
+    calls.clear()
+    result = MoonIlluminationConstraint(min=0.2, max=0.8, ephemeris='my-ephemeris')(
+        apo, None, times=times)
+    assert calls == [('altaz', 'my-ephemeris'), ('illumination', 'my-ephemeris')]
+    assert np.all(result == expected)
+
+
+def test_altitude_constraint_score_is_array():
+    """
+    The non-boolean ``AltitudeConstraint`` returns a plain array of scores,
+    like the other constraints.
+    """
+    times = Time('2026-03-01 06:00') + np.linspace(0, 4, 5)*u.hour
+    apo = site_observer('APO')
+    constraint = AltitudeConstraint(10*u.deg, 80*u.deg, boolean_constraint=False)
+    score = constraint(apo, vega, times=times)
+    assert type(score) is np.ndarray
+
+    alt = apo.altaz(times, vega).alt
+    assert_allclose(score, max_best_rescale(alt.to_value(u.deg), 10, 80,
+                                            greater_than_max=0))

@@ -1,6 +1,21 @@
 0.11 (unreleased)
 -----------------
 
+- Fix cached altitudes ignoring the atmospheric settings used for refraction.
+  ``AtNightConstraint`` with and without ``force_pressure_zero``, or after the
+  observer's pressure, temperature or humidity changed, could reuse solar,
+  lunar or target altitudes computed with other settings. [#695]
+
+- Fix ``MoonIlluminationConstraint`` ignoring its ``ephemeris`` argument.
+  [#695]
+
+- ``AtNightConstraint`` now checks that ``max_solar_altitude`` is an angle
+  when it is created, instead of failing later when evaluated. [#695]
+
+- ``AltitudeConstraint`` with ``boolean_constraint=False`` now returns a plain
+  array of scores rather than a dimensionless ``Quantity``, like the other
+  constraints. [#695]
+
 - Fix rise, set and twilight times raising ``IndexError`` when the input
   ``Time`` has an array of locations, one per time. [#692]
 
