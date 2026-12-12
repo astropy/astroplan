@@ -262,12 +262,15 @@ targets.
     import matplotlib.pyplot as plt
 
     # Now we define the targets, observer, start time, and end time of the schedule.
-    deneb = FixedTarget.from_name('Deneb')
-    m13 = FixedTarget.from_name('M13')
+    from astropy.coordinates import SkyCoord
+    deneb = FixedTarget(SkyCoord('20h41m25.92s', '+45d16m49.22s'), name='Deneb')
+    m13 = FixedTarget(SkyCoord('16h41m41.63s', '+36d27m40.75s'), name='M13')
 
     noon_before = Time('2016-07-06 19:00')
     noon_after = Time('2016-07-07 19:00')
-    apo = Observer.at_site('apo')
+    from astropy.coordinates import EarthLocation
+    apo = Observer(location=EarthLocation.from_geodetic(254.17999999999998*u.deg, 32.78*u.deg, 2798*u.m),
+                   name='apo')
 
     # Then define the constraints (global and specific) and make a list of the
     # observing blocks that you want scheduled
@@ -337,12 +340,15 @@ scheduler using the same blocks and the schedule we already added to.
     import matplotlib.pyplot as plt
 
     # Now we define the targets, observer, start time, and end time of the schedule.
-    deneb = FixedTarget.from_name('Deneb')
-    m13 = FixedTarget.from_name('M13')
+    from astropy.coordinates import SkyCoord
+    deneb = FixedTarget(SkyCoord('20h41m25.92s', '+45d16m49.22s'), name='Deneb')
+    m13 = FixedTarget(SkyCoord('16h41m41.63s', '+36d27m40.75s'), name='M13')
 
     noon_before = Time('2016-07-06 19:00')
     noon_after = Time('2016-07-07 19:00')
-    apo = Observer.at_site('apo')
+    from astropy.coordinates import EarthLocation
+    apo = Observer(location=EarthLocation.from_geodetic(254.17999999999998*u.deg, 32.78*u.deg, 2798*u.m),
+                   name='apo')
 
     # Then define the constraints (global and specific) and make a list of the
     # observing blocks that you want scheduled
@@ -415,12 +421,15 @@ and run the priority scheduler again.
     import matplotlib.pyplot as plt
 
     # Now we define the targets, observer, start time, and end time of the schedule.
-    deneb = FixedTarget.from_name('Deneb')
-    m13 = FixedTarget.from_name('M13')
+    from astropy.coordinates import SkyCoord
+    deneb = FixedTarget(SkyCoord('20h41m25.92s', '+45d16m49.22s'), name='Deneb')
+    m13 = FixedTarget(SkyCoord('16h41m41.63s', '+36d27m40.75s'), name='M13')
 
     noon_before = Time('2016-07-06 19:00')
     noon_after = Time('2016-07-07 19:00')
-    apo = Observer.at_site('apo')
+    from astropy.coordinates import EarthLocation
+    apo = Observer(location=EarthLocation.from_geodetic(254.17999999999998*u.deg, 32.78*u.deg, 2798*u.m),
+                   name='apo')
 
     # Then define the constraints (global and specific) and make a list of the
     # observing blocks that you want scheduled
@@ -445,7 +454,8 @@ and run the priority scheduler again.
                                             constraints = [first_half_night])
         blocks.append(b)
     # add the new target's block
-    alpha_cen = FixedTarget.from_name('Alpha Centauri A')
+    from astropy.coordinates import SkyCoord
+    alpha_cen = FixedTarget(SkyCoord('14h39m36.49s', '-60d50m02.37s'), name='Alpha Centauri A')
     blocks.append(ObservingBlock(alpha_cen, 20*u.minute, -1))
 
     # Define how the telescope transitions between the configurations defined in the
@@ -697,9 +707,12 @@ up above::
     from astroplan import FixedTarget, Observer, Transitioner
     from astropy.time import Time
 
-    apo = Observer.at_site('apo')
-    deneb = FixedTarget.from_name('Deneb')
-    m13 = FixedTarget.from_name('M13')
+    from astropy.coordinates import EarthLocation
+    apo = Observer(location=EarthLocation.from_geodetic(254.17999999999998*u.deg, 32.78*u.deg, 2798*u.m),
+                   name='apo')
+    from astropy.coordinates import SkyCoord
+    deneb = FixedTarget(SkyCoord('20h41m25.92s', '+45d16m49.22s'), name='Deneb')
+    m13 = FixedTarget(SkyCoord('16h41m41.63s', '+36d27m40.75s'), name='M13')
     blocks = [ObservingBlock(deneb, 20*u.minute, 0)]
     blocks.append(ObservingBlock(m13, 20*u.minute, 0))
 

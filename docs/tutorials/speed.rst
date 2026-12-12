@@ -43,12 +43,17 @@ Sirius over Apache Point Observatory, by specifying ``n_grid_points=1000``:
 
 .. code-block:: python
 
-    >>> from astroplan import Observer, FixedTarget
+    >>> import astropy.units as u
+    >>> from astropy.coordinates import EarthLocation, SkyCoord
     >>> from astropy.time import Time
+    >>> from astroplan import Observer, FixedTarget
 
     >>> time = Time('2019-01-01 00:00')
-    >>> sirius = FixedTarget.from_name('Sirius')
-    >>> apo = Observer.at_site('APO')
+    >>> sirius = FixedTarget(name='Sirius',
+    ...                      coord=SkyCoord('06h45m08.92s', '-16d42m58.02s', frame='icrs'))
+    >>> apo = Observer(name='APO',
+    ...                location=EarthLocation.from_geodetic(-105.82*u.deg, 32.78*u.deg,
+    ...                                                     2798*u.m))
 
     >>> rise_time_accurate = apo.target_rise_time(time, sirius, n_grid_points=1000)
     >>> rise_time_accurate.iso  # doctest: +SKIP

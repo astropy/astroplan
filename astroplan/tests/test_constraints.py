@@ -27,6 +27,7 @@ from astroplan.constraints import (
     HourAngleConstraint, _get_altaz)
 from astroplan.exceptions import MissingConstraintWarning
 from astroplan.observer import Observer
+from astroplan.tests.sites import site_observer
 from astroplan.periodic import EclipsingSystem
 from astroplan.target import FixedTarget, AltAzTarget, get_skycoord
 from astroplan.satellite import SGP4SatelliteTarget
@@ -240,7 +241,7 @@ def test_galactic_plane_separation():
 
 def test_hour_angle_constraint():
     time = Time('2003-04-05 06:07:08')
-    apo = Observer.at_site("APO")
+    apo = site_observer("APO")
     targets = [vega, rigel, polaris]
 
     constraint = HourAngleConstraint()
@@ -257,7 +258,7 @@ def _hour_angle_grid():
     # Targets placed relative to the LST at t0, so their hour angles at t0 are
     # -4.5h, -1.5h, 1.5h and -10.5h, and grow by ~2.005h per step. Every value
     # is at least 0.45h from the +/-3h limits used below.
-    apo = Observer.at_site("APO")
+    apo = site_observer("APO")
     t0 = Time('2026-10-21 06:00')
     times = t0 + [0, 2, 4, 6]*u.hour
     hour_angles_t0 = [-4.5, -1.5, 1.5, -10.5]*u.hourangle
@@ -320,7 +321,7 @@ def test_hour_angle_constraint_wrapped_window():
     (dict(min=10*u.hourangle, max=-10*u.hourangle), lambda ha: abs(ha) >= 10),
 ])
 def test_hour_angle_constraint_matches_hadec(limits, in_window):
-    apo = Observer.at_site("APO")
+    apo = site_observer("APO")
     rng = np.random.default_rng(560)
     targets = SkyCoord(ra=rng.uniform(0, 360, 20)*u.deg,
                        dec=rng.uniform(-30, 70, 20)*u.deg)

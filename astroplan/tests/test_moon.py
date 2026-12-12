@@ -7,6 +7,7 @@ from numpy.testing import assert_allclose
 
 from astroplan.moon import moon_illumination, moon_phase_angle
 from astroplan.observer import Observer
+from astroplan.tests.sites import site_observer
 
 
 def test_illumination():
@@ -48,7 +49,7 @@ def print_pyephem_illumination():
 
 
 def test_illumination_from_observer_cache():
-    obs = Observer.at_site("APO")
+    obs = site_observer("APO")
     times = Time("2020-01-01 00:00") + np.linspace(0, 60, 50) * u.day
 
     # the observer path uses the cached topocentric Moon shifted back to the
@@ -72,7 +73,7 @@ def test_illumination_from_observer_cache():
 
 def test_moon_phase_default_time():
     # with no time given, moon_phase uses the current time (#663)
-    obs = Observer.at_site("APO")
+    obs = site_observer("APO")
     now = Time.now()
     phase = obs.moon_phase()
 
@@ -84,7 +85,7 @@ def test_moon_phase_default_time():
 
 def test_moon_illumination_default_time():
     # with no time given, moon_illumination uses the current time, like moon_phase
-    obs = Observer.at_site("APO")
+    obs = site_observer("APO")
     now = Time.now()
     illumination = obs.moon_illumination()
 
