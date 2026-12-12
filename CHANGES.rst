@@ -1,6 +1,15 @@
 0.11 (unreleased)
 -----------------
 
+- Add ``observable_interval``, ``weeks_observable`` and ``days_observable``,
+  which generalize ``months_observable`` to other intervals. Days are returned
+  as ``datetime.date`` objects and weeks as ``(year, ISO week)`` tuples, both
+  labeling each night by the local date on which it starts in the observer's
+  timezone. [#531]
+
+- Fix the default ``time_range`` of ``months_observable`` ending at the start
+  of December 31, so that Dec 31 was never checked. [#531]
+
 - Add a ``constraints`` keyword to ``plot_airmass`` and ``plot_altitude``
   that draws each target's curve dashed wherever any of the given constraints
   is not met, and with a thicker line wherever all of them are met. [#548]
