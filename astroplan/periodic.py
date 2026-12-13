@@ -193,7 +193,8 @@ class EclipsingSystem(PeriodicEvent):
         Parameters
         ----------
         time : `~astropy.time.Time`
-            Find the next primary eclipse after ``time``
+            Find the next primary eclipse after ``time``, or after each
+            element of ``time`` if it is an array
         n_eclipses : int (optional)
             Return the times of eclipse for the next ``n_eclipses`` after
             ``time``. Default is 1.
@@ -201,11 +202,10 @@ class EclipsingSystem(PeriodicEvent):
         Returns
         -------
         primary_eclipses : `~astropy.time.Time`
-            Times of the next ``n_eclipses`` primary eclipses after ``time``
+            Times of the next ``n_eclipses`` primary eclipses after ``time``,
+            with shape ``time.shape + (n_eclipses,)``
         """
-        eclipse_times = ((1-self.phase(time)) * self.period + time +
-                         np.arange(n_eclipses) * self.period)
-        return eclipse_times
+        return self._next_eclipse_times(time, 0, n_eclipses)
 
     def next_secondary_eclipse_time(self, time, n_eclipses=1):
         """
@@ -217,7 +217,8 @@ class EclipsingSystem(PeriodicEvent):
         Parameters
         ----------
         time : `~astropy.time.Time`
-            Find the next secondary eclipse after ``time``
+            Find the next secondary eclipse after ``time``, or after each
+            element of ``time`` if it is an array
         n_eclipses : int (optional)
             Return the times of eclipse for the next ``n_eclipses`` after
             ``time``. Default is 1.
@@ -225,15 +226,22 @@ class EclipsingSystem(PeriodicEvent):
         Returns
         -------
         secondary_eclipses : `~astropy.time.Time`
-            Times of the next ``n_eclipses`` secondary eclipses after ``time``
+            Times of the next ``n_eclipses`` secondary eclipses after ``time``,
+            with shape ``time.shape + (n_eclipses,)``
         """
-        phase = self.phase(time)
-        next_eclipse_phase = self._secondary_eclipse_phase()
-        if phase >= next_eclipse_phase:
-            next_eclipse_phase += 1
-        eclipse_times = ((next_eclipse_phase - phase) * self.period + time +
-                         np.arange(n_eclipses) * self.period)
-        return eclipse_times
+        return self._next_eclipse_times(time, self._secondary_eclipse_phase(),
+                                        n_eclipses)
+
+    def _next_eclipse_times(self, time, eclipse_phase, n_eclipses):
+        """
+        Times of the next ``n_eclipses`` events at phase ``eclipse_phase``
+        after each ``time``, with shape ``time.shape + (n_eclipses,)``.
+        """
+        # Fraction of a period until the next event, on (0, 1]
+        phase_to_go = eclipse_phase - self.phase(time)
+        phase_to_go = np.where(phase_to_go <= 0, phase_to_go + 1, phase_to_go)
+        n_periods = phase_to_go[..., np.newaxis] + np.arange(n_eclipses)
+        return time.reshape(time.shape + (1,)) + n_periods * self.period
 
     def next_primary_ingress_egress_time(self, time, n_eclipses=1):
         """
@@ -246,14 +254,15 @@ class EclipsingSystem(PeriodicEvent):
         Parameters
         ----------
         time : `~astropy.time.Time`
-            Find the next primary ingress and egress after ``time``
+            Find the next primary ingress and egress after ``time``, or after each
+            element of ``time`` if it is an array
         n_eclipses : int (optional)
             Return the times of eclipse for the next ``n_eclipses`` after
             ``time``. Default is 1.
 
         Returns
         -------
-        primary_eclipses : `~astropy.time.Time` of shape (``n_eclipses``, 2)
+        primary_eclipses : `~astropy.time.Time` of shape ``time.shape + (n_eclipses, 2)``
             Times of ingress and egress for the next ``n_eclipses`` primary
             eclipses after ``time``
         """
@@ -261,7 +270,7 @@ class EclipsingSystem(PeriodicEvent):
         next_ingresses = next_mid_eclipses - self.duration/2
         next_egresses = next_mid_eclipses + self.duration/2
 
-        ing_egr = np.vstack([next_ingresses.utc.jd, next_egresses.utc.jd]).T
+        ing_egr = np.stack([next_ingresses.utc.jd, next_egresses.utc.jd], axis=-1)
 
         return Time(ing_egr, format='jd', scale='utc')
 
@@ -276,14 +285,15 @@ class EclipsingSystem(PeriodicEvent):
         Parameters
         ----------
         time : `~astropy.time.Time`
-            Find the next secondary ingress and egress after ``time``
+            Find the next secondary ingress and egress after ``time``, or after each
+            element of ``time`` if it is an array
         n_eclipses : int (optional)
             Return the times of eclipse for the next ``n_eclipses`` after
             ``time``. Default is 1.
 
         Returns
         -------
-        secondary_eclipses : `~astropy.time.Time` of shape (``n_eclipses``, 2)
+        secondary_eclipses : `~astropy.time.Time` of shape ``time.shape + (n_eclipses, 2)``
             Times of ingress and egress for the next ``n_eclipses`` secondary
             eclipses after ``time``.
         """
@@ -291,6 +301,6 @@ class EclipsingSystem(PeriodicEvent):
         next_ingresses = next_mid_eclipses - self.duration/2
         next_egresses = next_mid_eclipses + self.duration/2
 
-        ing_egr = np.vstack([next_ingresses.utc.jd, next_egresses.utc.jd]).T
+        ing_egr = np.stack([next_ingresses.utc.jd, next_egresses.utc.jd], axis=-1)
 
         return Time(ing_egr, format='jd', scale='utc')
