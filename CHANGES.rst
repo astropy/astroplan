@@ -19,6 +19,15 @@
 - Fix rise, set and twilight times raising ``IndexError`` when the input
   ``Time`` has an array of locations, one per time. [#692]
 
+- ``EclipsingSystem.next_primary_eclipse_time``, ``next_secondary_eclipse_time``
+  and the matching ``*_ingress_egress_time`` methods now accept an array
+  ``time``. The secondary methods raised ``ValueError`` for one, and the
+  primary methods paired times with eclipses elementwise, giving wrong times
+  for ``n_eclipses > 1``. Results now have shape
+  ``time.shape + (n_eclipses,)``, plus a trailing axis of 2 for ingress and
+  egress, so an array ``time`` with ``n_eclipses=1`` gives shape ``(N, 1)``
+  rather than ``(N,)``. Scalar ``time`` results are unchanged. [#693]
+
 - Fix ``PriorityScheduler`` appending an ``AltitudeConstraint`` to the list of
   constraints passed to it every time it ran, and ``SequentialScheduler``
   appending one to the scheduler's or a block's list of constraints. The
