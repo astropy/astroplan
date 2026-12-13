@@ -21,6 +21,7 @@ from astroplan.constraints import (AirmassConstraint, AltitudeConstraint, AtNigh
                                    _get_altaz,
                                    MoonIlluminationConstraint, PhaseConstraint)
 from astroplan.periodic import EclipsingSystem
+from astroplan.tests.sites import site_observer
 from astroplan.scheduling import (ObservingBlock, PriorityScheduler, SequentialScheduler,
                                   Transitioner, TransitionBlock, Schedule, Slot, Scorer)
 
@@ -444,10 +445,10 @@ def test_sequential_scheduler_block_past_end():
     assert all(b.end_time <= end_time for b in scheduled)
 
 
-@pytest.mark.remote_data
 def test_scheduling_target_down():
-    lco = Observer.at_site('lco')
-    block = [ObservingBlock(FixedTarget.from_name('polaris'), 1 * u.min, 0)]
+    # Polaris never rises at Las Campanas
+    lco = site_observer('LCO')
+    block = [ObservingBlock(polaris, 1 * u.min, 0)]
     start_time = Time('2016-02-06 03:00:00')
     end_time = start_time + 3*u.day
     scheduler1 = SequentialScheduler(only_at_night, lco, default_transitioner,
@@ -462,9 +463,8 @@ def test_scheduling_target_down():
     assert len(schedule2.observing_blocks) == 0
 
 
-@pytest.mark.remote_data
 def test_scheduling_during_day():
-    block = [ObservingBlock(FixedTarget.from_name('polaris'), 1 * u.min, 0)]
+    block = [ObservingBlock(polaris, 1 * u.min, 0)]
     day = Time('2016-02-06 03:00:00')
     start_time = apo.midnight(day) + 10*u.hour
     end_time = start_time + 6*u.hour
@@ -481,9 +481,8 @@ def test_scheduling_during_day():
 # bring this back when MoonIlluminationConstraint is working properly
 
 
-@pytest.mark.remote_data
 def test_scheduling_moon_up():
-    block = [ObservingBlock(FixedTarget.from_name('polaris'), 30 * u.min, 0)]
+    block = [ObservingBlock(polaris, 30 * u.min, 0)]
     # on february 23 the moon was up between the start/end times defined below
     day = Time('2016-02-23 03:00:00')
     start_time = apo.midnight(day) - 2 * u.hour

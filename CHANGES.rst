@@ -16,6 +16,9 @@
   array of scores rather than a dimensionless ``Quantity``, like the other
   constraints. [#695]
 
+- Fix rise, set and twilight times raising ``IndexError`` when the input
+  ``Time`` has an array of locations, one per time. [#692]
+
 - Fix ``PriorityScheduler`` appending an ``AltitudeConstraint`` to the list of
   constraints passed to it every time it ran, and ``SequentialScheduler``
   appending one to the scheduler's or a block's list of constraints. The
