@@ -16,6 +16,9 @@
   array of scores rather than a dimensionless ``Quantity``, like the other
   constraints. [#695]
 
+- Fix rise, set and twilight times raising ``IndexError`` when the input
+  ``Time`` has an array of locations, one per time. [#692]
+
 - ``EclipsingSystem.next_primary_eclipse_time``, ``next_secondary_eclipse_time``
   and the matching ``*_ingress_egress_time`` methods now accept an array
   ``time``. The secondary methods raised ``ValueError`` for one, and the
