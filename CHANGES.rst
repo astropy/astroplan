@@ -28,6 +28,15 @@
   egress, so an array ``time`` with ``n_eclipses=1`` gives shape ``(N, 1)``
   rather than ``(N,)``. Scalar ``time`` results are unchanged. [#693]
 
+- Fix ``PriorityScheduler`` appending an ``AltitudeConstraint`` to the list of
+  constraints passed to it every time it ran, and ``SequentialScheduler``
+  appending one to the scheduler's or a block's list of constraints. The
+  schedulers no longer modify these lists. [#694]
+
+- Fix ``PriorityScheduler`` raising ``IndexError`` for an empty list of
+  blocks. It now returns the empty schedule, as ``SequentialScheduler`` does.
+  [#694]
+
 - Add ``use_local_tz`` option to ``plot_altitude``, matching ``plot_airmass``.
   With ``use_local_tz=True``, both functions now plot data at the actual UTC
   times and label the time axis in the timezone of the given datetime(s), so

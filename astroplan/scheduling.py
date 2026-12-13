@@ -687,8 +687,12 @@ class SequentialScheduler(Scheduler):
             filled_times = Time(pre_filled.flatten())
             pre_filled = filled_times.reshape((int(len(filled_times)/2), 2))
         for b in blocks:
+            # Build new lists, so the user's constraint lists are not modified
             if b.constraints is None:
-                b._all_constraints = self.constraints
+                b._all_constraints = (None if self.constraints is None
+                                      else list(self.constraints))
+            elif self.constraints is None:
+                b._all_constraints = list(b.constraints)
             else:
                 b._all_constraints = self.constraints + b.constraints
             # to make sure the scheduler has some constraint to work off of
@@ -702,7 +706,7 @@ class SequentialScheduler(Scheduler):
                 if b.constraints is None:
                     b.constraints = [AltitudeConstraint(min=0 * u.deg)]
                 else:
-                    b.constraints.append(AltitudeConstraint(min=0 * u.deg))
+                    b.constraints = b.constraints + [AltitudeConstraint(min=0 * u.deg)]
             b._duration_offsets = u.Quantity([0*u.second, b.duration/2,
                                               b.duration])
             b.observer = self.observer
@@ -806,17 +810,19 @@ class PriorityScheduler(Scheduler):
         return is_open_time
 
     def _make_schedule(self, blocks):
+        if len(blocks) == 0:
+            return self.schedule
+
         # Combine individual constraints with global constraints, and
         # retrieve priorities from each block to define scheduling order
 
         _all_times = []
         _block_priorities = np.zeros(len(blocks))
 
-        # make sure we don't schedule below the horizon
-        if self.constraints is None:
-            self.constraints = [AltitudeConstraint(min=0 * u.deg)]
-        else:
-            self.constraints.append(AltitudeConstraint(min=0 * u.deg))
+        # make sure we don't schedule below the horizon. This is a new list,
+        # so the user's list of constraints is not modified.
+        self._global_constraints = list(self.constraints or [])
+        self._global_constraints.append(AltitudeConstraint(min=0 * u.deg))
 
         for i, b in enumerate(blocks):
             b._duration_offsets = u.Quantity([0 * u.second, b.duration / 2, b.duration])
@@ -838,7 +844,7 @@ class PriorityScheduler(Scheduler):
 
         # generate the score arrays for all of the blocks
         scorer = Scorer(blocks, self.observer, self.schedule,
-                        global_constraints=self.constraints)
+                        global_constraints=self._global_constraints)
         score_array = scorer.create_score_array(time_resolution)
 
         # Sort the list of blocks by priority
@@ -938,9 +944,9 @@ class PriorityScheduler(Scheduler):
         # no slots yet, so we should be fine to just shove this in
         if not (slots_before or slots_after):
             if b.constraints is None:
-                b.constraints = self.constraints
-            elif self.constraints is not None:
-                b.constraints = b.constraints + self.constraints
+                b.constraints = list(self._global_constraints)
+            else:
+                b.constraints = b.constraints + self._global_constraints
             try:
                 self.schedule.insert_slot(new_start_time, b)
                 return True
@@ -1030,9 +1036,9 @@ class PriorityScheduler(Scheduler):
                 self.schedule.change_slot_block(slot_index-1, new_block=None)
 
             if b.constraints is None:
-                b.constraints = self.constraints
-            elif self.constraints is not None:
-                b.constraints = b.constraints + self.constraints
+                b.constraints = list(self._global_constraints)
+            else:
+                b.constraints = b.constraints + self._global_constraints
             self.schedule.insert_slot(new_start_time, b)
 
             if tb_after:
