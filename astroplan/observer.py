@@ -121,7 +121,13 @@ def _generate_24hr_grid(t0, start, end, n_grid_points, for_deriv=False):
     # we want to avoid 1D grids since we always want to broadcast against targets
     if time_grid.ndim == 1:
         time_grid = time_grid[:, np.newaxis]
-    return t0 + time_grid
+    grid = t0 + time_grid
+    # An array-valued location is not expanded by the addition above, so it
+    # no longer matches the shape of the grid, and indexing the grid fails.
+    if grid.location is not None and grid.location.shape not in ((), grid.shape):
+        grid = Time(grid, location=np.broadcast_to(grid.location, grid.shape,
+                                                   subok=True))
+    return grid
 
 
 def _search_window(target, prev_next, n_grid_points):
