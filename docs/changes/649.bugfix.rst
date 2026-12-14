@@ -1,0 +1,3 @@
+``SunSeparationConstraint`` and ``MoonSeparationConstraint`` no longer emit
+``NonRotationTransformationWarning``. The minimum required astropy version
+is now 6.1.

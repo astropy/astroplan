@@ -1,0 +1,1 @@
+Fix ``MoonIlluminationConstraint`` ignoring its ``ephemeris`` argument.

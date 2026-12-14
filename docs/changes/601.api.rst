@@ -1,0 +1,6 @@
+Replace ``pytz`` with the standard library's ``zoneinfo``. ``pytz`` is no
+longer a dependency; ``tzdata`` is required instead so timezone data is
+available on all platforms. ``Observer`` now creates ``zoneinfo.ZoneInfo``
+objects when ``timezone`` is given as a string, so ``Observer.timezone`` no
+longer has pytz-specific methods such as ``localize``. Timezones created with
+``pytz`` are still accepted.

@@ -34,6 +34,7 @@ del intersphinx_mapping['h5py']  # noqa: F405
 # List of patterns, relative to source directory, that match files and
 # directories to ignore when looking for source files.
 exclude_patterns.append('_templates')  # noqa
+exclude_patterns.append('changes')  # noqa
 # Exclude template PSF block specification documentation
 exclude_patterns.append('psf_spec/*')  # noqa
 
@@ -100,7 +101,8 @@ man_pages = [('index', project.lower(), project + u' Documentation',
 # Add additional Sphinx extensions:
 extensions += [  # noqa: F405
     'matplotlib.sphinxext.plot_directive',
-    'sphinx.ext.graphviz'
+    'sphinx.ext.graphviz',
+    'sphinx_changelog',
 ]
 
 # -- Resolving issue number to links in changelog -----------------------------

@@ -1,0 +1,4 @@
+Fix ``PriorityScheduler`` raising ``block already occupied`` for observing
+blocks with durations at or below ``time_resolution``. Block durations are
+now rounded up to the scheduler's time grid; for example, a 55-minute block
+with 2-minute resolution now lasts 56 minutes instead of 54.

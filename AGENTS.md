@@ -52,6 +52,6 @@ All public names are re-exported flat from `astroplan/__init__.py` via `from .mo
 
 ## Conventions
 
-- Add an entry to `CHANGES.rst` under the unreleased version for user-facing changes, with the PR number in brackets (e.g. `[#605]`).
-- When reviewing, rebasing, or preparing to merge any PR (including other people's), check that it adds a `CHANGES.rst` entry for user-facing changes, and flag it if missing.
+- Changelog entries are towncrier fragments, not edits to `CHANGES.rst`: each PR with user-facing changes adds `docs/changes/<PR number>.<type>.rst` (types: `feature`, `api`, `bugfix`, `perf`, `other`; a second entry of the same type gets a counter, e.g. `123.bugfix.2.rst`). Don't put the PR number in the text; towncrier appends it. See `docs/changes/README.rst`. PRs without user-facing changes get the `no-changelog-entry-needed` label instead. `CHANGES.rst` only holds released versions; `towncrier build --version X.Y` adds one at release time, and the docs changelog page renders unreleased fragments via `sphinx-changelog`.
+- When reviewing, rebasing, or preparing to merge any PR (including other people's), check that it adds a changelog fragment for user-facing changes, with the right PR number, and flag it if missing. The `Check PR change log` workflow checks this too.
 - Quantities with astropy units (`u.deg`, `u.minute`) and `astropy.time.Time` are used throughout; don't pass bare floats where the API expects Quantities.

@@ -144,7 +144,7 @@ See the astropy documentation on `IERS data access
 
 .. note::
 
-    ``astroplan.download_IERS_A`` is deprecated since astroplan 0.11 and
+    ``astroplan.download_IERS_A`` is deprecated since astroplan 1.0 and
     does nothing. It was a workaround for limitations of astropy's IERS
     handling that astropy has since fixed.
 

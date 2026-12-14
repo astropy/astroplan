@@ -1,0 +1,2 @@
+Minimum Python version is now 3.11. Also bumped minversion
+of dependencies.

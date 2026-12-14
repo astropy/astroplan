@@ -1,0 +1,4 @@
+Add ``SGP4SatelliteTarget`` for satellites propagated from TLE or OMM
+elements using the optional ``sgp4`` dependency. Satellite targets can be
+used with observer calculations, constraints and scheduling, and
+``Schedule.to_table()`` displays their catalog number and element epoch.

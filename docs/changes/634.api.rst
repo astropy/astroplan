@@ -1,0 +1,3 @@
+With ``grid_times_targets=True``, a single time and multiple targets
+now return an (M, 1) array instead of (M,), including when passing a
+multi-coordinate ``SkyCoord``.

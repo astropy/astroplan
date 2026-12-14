@@ -11,7 +11,7 @@ __all__ = ["download_IERS_A",
            "stride_array"]
 
 
-@deprecated("0.11", message=(
+@deprecated("1.0", message=(
     "download_IERS_A is deprecated and does nothing. astropy downloads and "
     "updates the IERS tables it needs itself; to update the tables bundled "
     "with astropy, upgrade the astropy-iers-data package. See the astroplan "

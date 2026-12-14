@@ -1,0 +1,3 @@
+Fix rise, set and meridian transit times with ``which='next'`` (or
+``'nearest'``) skipping an event shortly after the reference time and
+returning the same event one sidereal day later instead.
