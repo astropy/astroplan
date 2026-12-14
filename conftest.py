@@ -12,7 +12,7 @@ except ImportError:  # In case this plugin is not installed
     PYTEST_HEADER_MODULES = {}
     TESTED_VERSIONS = {}
 
-# This is to figure out the affiliated package version, rather than
+# This is to figure out the astroplan version, rather than
 # using Astropy's
 try:
     from astroplan import __version__
