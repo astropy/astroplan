@@ -54,7 +54,7 @@ If there are no errors, you are good to go!
 More
 ====
 
-astroplan follows `astropy <https://astropy.org>`__'s guidelines for affiliated packages--installation
+astroplan is an `astropy <https://astropy.org>`__ coordinated package, so installation
 and testing for the two are quite similar! Please see
 :ref:`astropy's installation page <astropy:installing-astropy>`
 for more information.
