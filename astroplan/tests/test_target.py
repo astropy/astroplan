@@ -9,6 +9,7 @@ import json
 import astropy.units as u
 import pytest
 from astropy.coordinates import AltAz, EarthLocation, GCRS, ICRS, ITRS, SkyCoord, TEME
+from astropy.coordinates.name_resolve import NameResolveError
 from astropy.time import Time
 import numpy as np
 
@@ -134,8 +135,16 @@ def test_FixedTarget_from_name():
     """
 
     # Resolve coordinates with SkyCoord.from_name classmethod
-    polaris_from_name = FixedTarget.from_name('Polaris')
-    polaris_from_name = FixedTarget.from_name('Polaris', name='Target 1')
+    try:
+        polaris_from_name = FixedTarget.from_name('Polaris')
+        polaris_from_name = FixedTarget.from_name('Polaris', name='Target 1')
+    except NameResolveError as err:
+        # Don't fail if the Sesame service is down. Other errors, e.g. the name
+        # not being found, are still failures.
+        if "All Sesame queries failed" not in str(err):
+            raise
+        pytest.skip(f"Sesame is unavailable: {err}")
+
     # Coordinates grabbed from SIMBAD
     polaris_from_SIMBAD = SkyCoord('02h31m49.09456s', '+89d15m50.7923s')
 

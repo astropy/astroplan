@@ -102,14 +102,14 @@ class FixedTarget(Target):
     >>> from astroplan import FixedTarget
     >>> from astropy.coordinates import SkyCoord
     >>> import astropy.units as u
-    >>> sirius_coord = SkyCoord(ra=101.28715533*u.deg, dec=16.71611586*u.deg)
+    >>> sirius_coord = SkyCoord(ra=101.28715533*u.deg, dec=-16.71611586*u.deg)
     >>> sirius = FixedTarget(coord=sirius_coord, name="Sirius")
 
     Create an equivalent `~astroplan.FixedTarget` object for Sirius by querying
     for the coordinates of Sirius by name:
 
     >>> from astroplan import FixedTarget
-    >>> sirius = FixedTarget.from_name("Sirius")  # doctest: +REMOTE_DATA
+    >>> sirius = FixedTarget.from_name("Sirius")  # doctest: +SKIP
     """
 
     def __init__(self, coord, name=None, **kwargs):
@@ -151,8 +151,8 @@ class FixedTarget(Target):
         Examples
         --------
         >>> from astroplan import FixedTarget
-        >>> sirius = FixedTarget.from_name("Sirius")  # doctest: +REMOTE_DATA
-        >>> sirius.coord                              # doctest: +FLOAT_CMP +REMOTE_DATA
+        >>> sirius = FixedTarget.from_name("Sirius")  # doctest: +SKIP
+        >>> sirius.coord                              # doctest: +SKIP
         <SkyCoord (ICRS): (ra, dec) in deg
             ( 101.28715533, -16.71611586)>
         """

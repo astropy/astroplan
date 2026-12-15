@@ -886,7 +886,6 @@ def test_eclipses():
             PhaseConstraint(eclipsing_system, **kwargs)
 
 
-@pytest.mark.remote_data
 def test_event_observable():
 
     epoch = Time(2452826.628514, format='jd')
@@ -897,9 +896,9 @@ def test_event_observable():
                                name='HD 209458 b')
     observing_time = Time('2017-09-15 10:20')
 
-    apo = Observer.at_site('APO')
+    apo = site_observer('APO')
 
-    target = FixedTarget.from_name("HD 209458")
+    target = FixedTarget(SkyCoord('22h03m10.77s', '+18d53m03.5s'), name="HD 209458")
     n_transits = 100  # This is the roughly number of transits per year
     ing_egr = hd209458.next_primary_ingress_egress_time(observing_time,
                                                         n_eclipses=n_transits)
