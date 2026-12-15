@@ -1,0 +1,3 @@
+Fix the ``TypeError`` raised by ``plot_airmass`` and ``plot_altitude`` when
+``style_kwargs`` contains a ``label``. The label now replaces the target's name
+in the legend.

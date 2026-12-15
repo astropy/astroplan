@@ -194,3 +194,21 @@ def test_each_target_uses_its_own_constraint_row(plot_function, observer, times)
         np.testing.assert_allclose(_finite_x(dashed_line),
                                    times.plot_date[_extend(failing) & above_horizon])
     plt.close(fig)
+
+
+@pytest.mark.parametrize("constraints", [None, [AltitudeConstraint(min=70 * u.deg)]])
+@pytest.mark.parametrize("plot_function", PLOT_FUNCTIONS)
+def test_label_in_style_kwargs(plot_function, constraints, observer, times):
+    """A label in ``style_kwargs`` replaces the target's name (#573)."""
+    fig, ax = plt.subplots()
+    style_kwargs = {'label': 'my label'}
+    plot_function(_target(0, 'T'), observer, times, ax=ax, style_kwargs=style_kwargs,
+                  constraints=constraints)
+    # A coordinate has no name, so it can only be labelled this way
+    plot_function(SkyCoord(ra=0 * u.deg, dec=10 * u.deg), observer, times, ax=ax,
+                  style_kwargs={'label': 10}, constraints=constraints)
+
+    # The dashed curves stay out of the legend
+    assert ax.get_legend_handles_labels()[1] == ['my label', '10']
+    assert style_kwargs == {'label': 'my label'}
+    plt.close(fig)
