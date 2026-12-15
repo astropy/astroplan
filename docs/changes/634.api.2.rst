@@ -1,0 +1,3 @@
+``PriorityScheduler`` now rounds constraint scores to six decimal places
+when choosing observation times, making scheduling more consistent
+and preferring earlier slots when scores are nearly equal.

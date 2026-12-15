@@ -1,0 +1,4 @@
+Add ``hours_value`` option to ``plot_sky`` to annotate each plotted
+position with a label (e.g. the hour). A per-point ``c`` array in
+``style_kwargs`` is now masked along with below-horizon positions so
+colormaps stay matched to the plotted points.

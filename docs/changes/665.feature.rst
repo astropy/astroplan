@@ -1,0 +1,2 @@
+``TimeConstraint`` accepts 1-D ``Time`` arrays for ``min`` and ``max`` to
+define several time windows; a time passes if it falls in any of them.

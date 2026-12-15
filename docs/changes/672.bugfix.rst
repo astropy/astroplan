@@ -1,0 +1,6 @@
+Fix ``EclipsingSystem.next_secondary_eclipse_time`` and
+``next_secondary_ingress_egress_time`` ignoring ``eccentricity`` and
+``argument_of_periapsis``. They always used phase 0.5, so for an eccentric
+orbit the times they returned did not agree with ``in_secondary_eclipse``.
+Circular orbits are unchanged. ``in_secondary_eclipse`` no longer misses part
+of a window that straddles phase 0 or 1.

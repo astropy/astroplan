@@ -1,0 +1,2 @@
+Fix the default ``time_range`` of ``months_observable`` ending at the start
+of December 31, so that Dec 31 was never checked.

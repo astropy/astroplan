@@ -1,0 +1,3 @@
+Fix rise/set times always being returned as masked ``Time`` objects, even
+when no times are masked. Newer astropy keeps such ``Time`` objects masked,
+which broke coordinate transforms that use them (e.g. ``Observer.tonight``).

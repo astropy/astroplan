@@ -1,0 +1,3 @@
+``AltitudeConstraint`` with ``boolean_constraint=False`` now returns a plain
+array of scores rather than a dimensionless ``Quantity``, like the other
+constraints.

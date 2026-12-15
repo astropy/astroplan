@@ -45,6 +45,7 @@ test = [
 docs = [
     "astroplan[all]",
     "sphinx-astropy[confv2]",
+    "sphinx-changelog>=1.4.0",
     "sphinx-rtd-theme"
 ]
 plotting = [
@@ -86,6 +87,45 @@ write_to = "astroplan/_version.py"
 requires = ["setuptools>=77.0.1",
             "setuptools_scm"]
 build-backend = "setuptools.build_meta"
+
+[tool.towncrier]
+package = "astroplan"
+filename = "CHANGES.rst"
+directory = "docs/changes"
+template = "docs/changes/template.rst"
+title_format = "{version} ({project_date})"
+issue_format = "#{issue}"
+underlines = ["-", "^"]
+
+[[tool.towncrier.type]]
+directory = "feature"
+name = "New Features"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "api"
+name = "API Changes"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "bugfix"
+name = "Bug Fixes"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "perf"
+name = "Performance Improvements"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "other"
+name = "Other Changes and Additions"
+showcontent = true
+
+[tool.changelog-bot.towncrier_changelog]
+enabled = true
+verify_pr_number = true
+changelog_skip_label = "no-changelog-entry-needed"
 
 [tool.pytest.ini_options]
 minversion = "7.4"
