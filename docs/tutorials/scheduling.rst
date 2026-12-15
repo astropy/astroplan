@@ -250,6 +250,11 @@ targets.
     >>> plt.legend(loc = "upper right")
     >>> plt.show()
 
+Targets are colored in order of priority. If the default colors are hard to
+tell apart, e.g. because there are many targets, choose another matplotlib
+colormap with the ``cmap`` argument, such as
+``plot_schedule_airmass(priority_schedule, cmap="turbo")``.
+
 .. plot::
 
     # first import everything we will need for the scheduling
