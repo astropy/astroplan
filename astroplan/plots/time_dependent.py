@@ -178,6 +178,17 @@ def _shade_nights(ax, observer, start, end):
 _MET_LINEWIDTH_FACTOR = 2
 
 
+def _normalize_targets(targets):
+    """Return a sequence of targets, rejecting non-1D arrays."""
+    if isinstance(targets, np.ndarray):
+        if targets.ndim != 1:
+            raise ValueError("An array of targets must be one-dimensional.")
+        return list(targets)
+    if not isinstance(targets, Sequence):
+        return [targets]
+    return targets
+
+
 def _constraint_violations(constraints, observer, targets, times):
     """
     Evaluate ``constraints`` once for all ``targets`` and return a boolean
@@ -269,7 +280,7 @@ def plot_airmass(targets, observer, time, ax=None, style_kwargs=None,
 
     Parameters
     ----------
-    targets : list of `~astroplan.FixedTarget` objects
+    targets : list or array of `~astroplan.FixedTarget` objects
         The celestial bodies of interest.
         If a single object is passed it will be converted to a list.
 
@@ -364,8 +375,7 @@ def plot_airmass(targets, observer, time, ax=None, style_kwargs=None,
 
     time_ut, tzinfo, tzname = _plot_times(time, use_local_tz)
 
-    if not isinstance(targets, Sequence):
-        targets = [targets]
+    targets = _normalize_targets(targets)
 
     # Evaluate every constraint once for all targets (targets x times mask)
     violated = _constraint_violations(constraints, observer, targets, time_ut)
@@ -454,7 +464,7 @@ def plot_altitude(targets, observer, time, ax=None, style_kwargs=None,
 
     Parameters
     ----------
-    targets : list of `~astroplan.FixedTarget` objects
+    targets : list or array of `~astroplan.FixedTarget` objects
         The celestial bodies of interest.
         If a single object is passed it will be converted to a list.
 
@@ -541,8 +551,7 @@ def plot_altitude(targets, observer, time, ax=None, style_kwargs=None,
 
     time_ut, tzinfo, tzname = _plot_times(time, use_local_tz)
 
-    if not isinstance(targets, Sequence):
-        targets = [targets]
+    targets = _normalize_targets(targets)
 
     # Evaluate every constraint once for all targets (targets x times mask)
     violated = _constraint_violations(constraints, observer, targets, time_ut)

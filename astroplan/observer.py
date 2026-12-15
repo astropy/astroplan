@@ -572,7 +572,7 @@ class Observer:
             return time, None
 
         # Remember whether target is a single time-dependent target
-        is_multiple_targets = isinstance(target, (list, tuple))
+        is_multiple_targets = isinstance(target, (list, tuple, np.ndarray))
         is_target_time_dependent = isinstance(target, Target) and target.is_time_dependent
 
         is_single_time_dependent_target = (not is_multiple_targets) and is_target_time_dependent
