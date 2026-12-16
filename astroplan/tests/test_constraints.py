@@ -406,7 +406,8 @@ def test_meridian_separation():
 
 @pytest.mark.remote_data
 def test_moon_separation():
-    time = Time('2003-04-05 06:07:08')
+    # The Moon is up at this time
+    time = Time('2003-04-05 02:30:00')
     apo = Observer.at_site("APO")
     altaz_frame = apo.altaz(time)
     moon = get_body("moon", time, apo.location).transform_to(altaz_frame)
@@ -431,6 +432,57 @@ def test_moon_separation():
     is_constraint_met = constraint(apo, [one_deg_away, five_deg_away,
                                          twenty_deg_away], times=time)
     assert np.all(is_constraint_met == [False, True, True])
+
+
+def test_moon_separation_moon_down():
+    """
+    A minimum separation is satisfied while the Moon is down, and a maximum
+    separation is not.
+
+    Regression test for https://github.com/astropy/astroplan/issues/574
+    """
+    lco = site_observer('LCO')
+    # The Moon is up (alt ~ 74 deg) at the first time, and down (~ -25 deg)
+    # at the second
+    times = Time(["2015-08-28 03:30", "2015-08-28 12:00"])
+    moon = lco.get_body('moon', times)
+    near, far = [SkyCoord(moon.ra + offset, moon.dec).transform_to('icrs')
+                 for offset in (5*u.deg, 60*u.deg)]
+
+    def check(target, expected, **kwargs):
+        # One target position per time, so the separation is the same at both
+        result = MoonSeparationConstraint(**kwargs).compute_constraint(times, lco, target)
+        np.testing.assert_array_equal(result, expected)
+
+    check(near, [False, True], min=20*u.deg)
+    check(far, [True, True], min=20*u.deg)
+    check(near, [True, False], max=20*u.deg)
+    check(far, [False, False], max=20*u.deg)
+    check(near, [True, False], min=1*u.deg, max=20*u.deg)
+
+    # The limit below which the Moon counts as down can be changed, and
+    # -90 deg takes the separation into account wherever the Moon is
+    for limit in (-30*u.deg, -90*u.deg):
+        check(near, [False, False], min=20*u.deg, moon_alt_limit=limit)
+        check(near, [True, True], max=20*u.deg, moon_alt_limit=limit)
+    check(near, [True, True], min=20*u.deg, moon_alt_limit=80*u.deg)
+
+    with pytest.raises(u.UnitsError):
+        MoonSeparationConstraint(min=20*u.deg, moon_alt_limit=1*u.m)
+
+
+def test_moon_separation_moon_down_grid():
+    """
+    The Moon's altitude is applied along the time axis of a targets x times grid.
+    """
+    lco = site_observer('LCO')
+    times = Time(["2015-08-28 03:30", "2015-08-28 12:00", "2015-08-28 04:00"])
+    moon = lco.get_body('moon', times[0])
+    targets = [FixedTarget(SkyCoord(moon.ra + offset, moon.dec).transform_to('icrs'))
+               for offset in (0*u.deg, 90*u.deg)]
+    result = MoonSeparationConstraint(min=30*u.deg)(lco, targets, times=times,
+                                                    grid_times_targets=True)
+    np.testing.assert_array_equal(result, [[False, True, False], [True, True, True]])
 
 
 @pytest.mark.remote_data
