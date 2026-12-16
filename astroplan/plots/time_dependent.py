@@ -210,7 +210,12 @@ def _plot_curve(ax, plot_times, y_values, label, style_kwargs, violated=None):
 
     The dashed part extends one sample into the neighbouring samples, so it
     joins the solid curve and a violation of a single sample is still visible.
+
+    A ``label`` in ``style_kwargs`` takes precedence over the ``label`` argument.
     """
+    style_kwargs = dict(style_kwargs)
+    label = style_kwargs.pop('label', label)
+
     if violated is None:
         return ax.plot(plot_times, y_values, label=label, **style_kwargs)
 
@@ -284,7 +289,9 @@ def plot_airmass(targets, observer, time, ax=None, style_kwargs=None,
 
     style_kwargs : dict or None, optional.
         A dictionary of keywords passed into `~matplotlib.pyplot.plot`
-        to set plotting styles.
+        to set plotting styles. A ``label`` replaces the name of the
+        target in the legend; it applies to every target in ``targets``, so
+        to label targets separately, plot them one at a time.
 
     style_sheet : dict or `None` (optional)
         matplotlib style sheet to use. To see available style sheets in
@@ -467,7 +474,9 @@ def plot_altitude(targets, observer, time, ax=None, style_kwargs=None,
 
     style_kwargs : dict or None, optional.
         A dictionary of keywords passed into `~matplotlib.pyplot.plot`
-        to set plotting styles.
+        to set plotting styles. A ``label`` replaces the name of the
+        target in the legend; it applies to every target in ``targets``, so
+        to label targets separately, plot them one at a time.
 
     style_sheet : dict or `None` (optional)
         matplotlib style sheet to use. To see available style sheets in
