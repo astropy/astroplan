@@ -549,6 +549,15 @@ class MoonSeparationConstraint(Constraint):
     """
     Constrain the distance between the Earth's moon and some targets.
 
+    The Moon is considered to be down when its altitude is below
+    ``moon_alt_limit``. The result then depends on whether a maximum
+    separation is required:
+
+    * If only ``min`` is given, the constraint is satisfied whenever the Moon
+      is down, whatever its separation from the target.
+    * If ``max`` is given, with or without ``min``, the constraint is never
+      satisfied while the Moon is down.
+
     Parameters
     ----------
     min : `~astropy.units.Quantity` or `None` (optional)
@@ -556,17 +565,23 @@ class MoonSeparationConstraint(Constraint):
         `None` indicates no limit.
     max : `~astropy.units.Quantity` or `None` (optional)
         Maximum acceptable separation between moon and target (inclusive).
-        `None` indicates no limit.
+        `None` indicates no limit. If given, the Moon must also be up.
     ephemeris : str, optional
         Ephemeris to use.  If not given, use the one set with
         ``astropy.coordinates.solar_system_ephemeris.set`` (which is
         set to 'builtin' by default).
+    moon_alt_limit : `~astropy.units.Quantity`, optional
+        Altitude of the center of the Moon below which the Moon is considered
+        to be down. Use ``-90*u.deg`` to constrain the separation wherever the
+        Moon is. Default is 0 degrees.
     """
 
-    def __init__(self, min=None, max=None, ephemeris=None):
+    @u.quantity_input(moon_alt_limit=u.deg)
+    def __init__(self, min=None, max=None, ephemeris=None, moon_alt_limit=0*u.deg):
         self.min = min
         self.max = max
         self.ephemeris = ephemeris
+        self.moon_alt_limit = moon_alt_limit
 
     def compute_constraint(self, times, observer, targets):
         moon = observer.get_body("moon", times, ephemeris=self.ephemeris)
@@ -578,13 +593,15 @@ class MoonSeparationConstraint(Constraint):
         targets = get_skycoord(targets, times=times, observer=observer)
         moon_separation = moon.separation(targets, origin_mismatch="ignore")
 
+        moon_up_mask = observer.altaz(times, moon).alt >= self.moon_alt_limit
+
         if self.min is None and self.max is not None:
-            mask = self.max >= moon_separation
+            mask = (self.max >= moon_separation) & moon_up_mask
         elif self.max is None and self.min is not None:
-            mask = self.min <= moon_separation
+            mask = (self.min <= moon_separation) | ~moon_up_mask
         elif self.min is not None and self.max is not None:
             mask = ((self.min <= moon_separation) &
-                    (moon_separation <= self.max))
+                    (moon_separation <= self.max)) & moon_up_mask
         else:
             raise ValueError("No max and/or min specified in "
                              "MoonSeparationConstraint.")
