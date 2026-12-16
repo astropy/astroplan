@@ -1085,8 +1085,16 @@ def test_sun_altitude_score():
 def test_sun_altitude_invalid_limits():
     with pytest.raises(ValueError, match='must not be greater'):
         SunAltitudeConstraint(min=0*u.deg, max=-6*u.deg)
+    with pytest.raises(ValueError, match='must not be greater'):
+        SunAltitudeConstraint(min=95*u.deg)
+    with pytest.raises(ValueError, match='must not be greater'):
+        SunAltitudeConstraint(max=-95*u.deg)
     with pytest.raises(ValueError, match='must be less'):
         SunAltitudeConstraint(min=0*u.deg, max=0*u.deg, boolean_constraint=False)
+    with pytest.raises(ValueError, match='must be less'):
+        SunAltitudeConstraint(min=90*u.deg, boolean_constraint=False)
+    with pytest.raises(ValueError, match='must be less'):
+        SunAltitudeConstraint(max=-90*u.deg, boolean_constraint=False)
     with pytest.raises(TypeError):
         SunAltitudeConstraint(min=-6)
     with pytest.raises(u.UnitsError):

@@ -401,12 +401,13 @@ class _BodyAltitudeConstraint(Constraint):
     """
 
     def __init__(self, min=None, max=None, boolean_constraint=True):
-        if min is not None and max is not None:
-            if min > max:
-                raise ValueError("min must not be greater than max.")
-            if min == max and not boolean_constraint:
-                raise ValueError("min must be less than max for a float "
-                                 "{}.".format(type(self).__name__))
+        min_altitude = -90*u.deg if min is None else min
+        max_altitude = 90*u.deg if max is None else max
+        if min_altitude > max_altitude:
+            raise ValueError("min must not be greater than max.")
+        if min_altitude == max_altitude and not boolean_constraint:
+            raise ValueError("min must be less than max for a float "
+                             "{}.".format(type(self).__name__))
         self.min = min
         self.max = max
         self.boolean_constraint = boolean_constraint
