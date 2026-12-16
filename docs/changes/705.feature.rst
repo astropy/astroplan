@@ -1,0 +1,2 @@
+Add a ``cmap`` option to ``plot_schedule_airmass`` to choose the colormap used
+to color the targets.

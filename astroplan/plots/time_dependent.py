@@ -608,7 +608,7 @@ def plot_altitude(targets, observer, time, ax=None, style_kwargs=None,
     return ax
 
 
-def plot_schedule_airmass(schedule, show_night=False):
+def plot_schedule_airmass(schedule, show_night=False, cmap='cool'):
     """
     Plots when observations of targets are scheduled to occur superimposed
     upon plots of the airmasses of the targets.
@@ -619,6 +619,10 @@ def plot_schedule_airmass(schedule, show_night=False):
         a schedule object output by a scheduler
     show_night : bool
         Shades the night-time on the plot
+    cmap : str or `~matplotlib.colors.Colormap`, optional
+        Colormap used to color the targets. Colors are spaced evenly over the
+        colormap in order of priority, starting with the highest-priority
+        target. Default is ``'cool'``.
 
     Returns
     -------
@@ -629,14 +633,15 @@ def plot_schedule_airmass(schedule, show_night=False):
     from matplotlib import dates
     blocks = copy.copy(schedule.scheduled_blocks)
     sorted_blocks = sorted(schedule.observing_blocks, key=lambda x: x.priority)
-    targets = [block.target for block in sorted_blocks]
+    # unique targets, in order of their highest-priority block
+    targets = list(dict.fromkeys(block.target for block in sorted_blocks))
     ts = (schedule.start_time +
           np.linspace(0, (schedule.end_time - schedule.start_time).value, 100) * u.day)
     targ_to_color = {}
-    color_idx = np.linspace(0, 1, len(targets))
+    colors = plt.get_cmap(cmap)(np.linspace(0, 1, len(targets)))
 
+    ax = plt.gca()
     if show_night:
-        ax = plt.gca()
         ax.xaxis_date()
         _shade_nights(ax, schedule.observer, schedule.start_time, schedule.end_time)
         if not targets:
@@ -647,21 +652,22 @@ def plot_schedule_airmass(schedule, show_night=False):
             ax.set_ylabel('Airmass')
             ax.set_xlabel('Time from {0} [UTC]'.format(schedule.start_time.datetime.date()))
 
-    # lighter, bluer colors indicate higher priority
-    for target, ci in zip(set(targets), color_idx):
-        plot_airmass(target, schedule.observer, ts,
-                     style_kwargs=dict(color=plt.cm.cool(ci)))
-        targ_to_color[target.name] = plt.cm.cool(ci)
+    # with the default colormap, lighter, bluer colors indicate higher priority
+    for target, color in zip(targets, colors):
+        plot_airmass(target, schedule.observer, ts, ax=ax,
+                     style_kwargs=dict(color=color))
+        targ_to_color[target] = color
 
     for block in blocks:
         if hasattr(block, 'target'):
-            plt.axvspan(block.start_time.plot_date, block.end_time.plot_date,
-                        fc=targ_to_color[block.target.name], lw=0, alpha=.6)
+            ax.axvspan(block.start_time.plot_date, block.end_time.plot_date,
+                       fc=targ_to_color[block.target], lw=0, alpha=.6)
         else:
-            plt.axvspan(block.start_time.plot_date, block.end_time.plot_date,
-                        color='k')
-    plt.axhline(3, color='k', label='Transitions')
-    # TODO: make this output a `axes` object
+            ax.axvspan(block.start_time.plot_date, block.end_time.plot_date,
+                       color='k')
+    ax.axhline(3, color='k', label='Transitions')
+
+    return ax
 
 
 def plot_parallactic(target, observer, time, ax=None, style_kwargs=None,
