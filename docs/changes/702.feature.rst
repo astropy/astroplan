@@ -1,0 +1,3 @@
+Add a ``moon_alt_limit`` option to ``MoonIlluminationConstraint`` to set the
+altitude below which the Moon is considered to be down. The docstring now
+describes correctly how the constraint behaves when the Moon is down.

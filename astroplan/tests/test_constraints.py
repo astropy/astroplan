@@ -1023,6 +1023,45 @@ def test_moon_illumination_uses_ephemeris(monkeypatch):
     assert np.all(result == expected)
 
 
+def test_moon_illumination_moon_alt_limit():
+    """
+    ``moon_alt_limit`` sets the altitude below which the Moon is down: ``max``
+    alone then always passes, and ``min`` never does.
+    """
+    # The Moon is 96%, 98% and 50% illuminated, at altitudes of about
+    # 73, -25 and 43 deg
+    times = Time(["2015-08-28 03:30", "2015-08-28 12:00", "2015-09-05 10:30"])
+    lco = site_observer('LCO')
+
+    def check(constraint, expected):
+        assert constraint(lco, None, times=times).tolist() == expected
+
+    # default: the horizon
+    check(MoonIlluminationConstraint(max=0.8), [False, True, True])
+    check(MoonIlluminationConstraint(min=0.2), [True, False, True])
+    check(MoonIlluminationConstraint(min=0.2, max=0.99), [True, False, True])
+
+    # a limit below the Moon's altitude at the second time: the Moon is up
+    limit = -30*u.deg
+    check(MoonIlluminationConstraint(max=0.8, moon_alt_limit=limit), [False, False, True])
+    check(MoonIlluminationConstraint(min=0.2, moon_alt_limit=limit), [True, True, True])
+    check(MoonIlluminationConstraint(min=0.2, max=0.99, moon_alt_limit=limit),
+          [True, True, True])
+
+    # a limit above the Moon's altitude at the third time: the Moon is down
+    limit = 50*u.deg
+    check(MoonIlluminationConstraint.dark(moon_alt_limit=limit), [False, True, True])
+    check(MoonIlluminationConstraint.grey(moon_alt_limit=limit), [False, False, False])
+    check(MoonIlluminationConstraint.bright(moon_alt_limit=limit), [True, False, False])
+
+    with pytest.raises(TypeError):
+        MoonIlluminationConstraint(max=0.25, moon_alt_limit=-5)
+    with pytest.raises(u.UnitsError):
+        MoonIlluminationConstraint(max=0.25, moon_alt_limit=5*u.m)
+    with pytest.raises(ValueError, match="MoonIlluminationConstraint"):
+        MoonIlluminationConstraint()(lco, None, times=times)
+
+
 def test_altitude_constraint_score_is_array():
     """
     The non-boolean ``AltitudeConstraint`` returns a plain array of scores,

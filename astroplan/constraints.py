@@ -594,13 +594,25 @@ class MoonSeparationConstraint(Constraint):
 class MoonIlluminationConstraint(Constraint):
     """
     Constrain the fractional illumination of the Earth's moon.
-    Constraint is also satisfied if the Moon has set.
+
+    The Moon is considered to be down when its altitude is below
+    ``moon_alt_limit``. It then contributes no moonlight, so the result
+    depends on whether a minimum illumination is required:
+
+    * If only ``max`` is given, the constraint is satisfied whenever the Moon
+      is down, whatever its illumination.
+    * If ``min`` is given, with or without ``max``, the constraint is never
+      satisfied while the Moon is down.
+
+    To set a limit on how much moonlight is acceptable, use ``max`` alone. Use
+    ``min`` to select times that are actually moonlit, e.g. to schedule blocks
+    allocated grey or bright time during grey or bright conditions.
 
     Parameters
     ----------
     min : float or `None` (optional)
         Minimum acceptable fractional illumination (inclusive). `None`
-        indicates no limit.
+        indicates no limit. If given, the Moon must also be up.
     max : float or `None` (optional)
         Maximum acceptable fractional illumination (inclusive). `None`
         indicates no limit.
@@ -608,18 +620,27 @@ class MoonIlluminationConstraint(Constraint):
         Ephemeris to use.  If not given, use the one set with
         `~astropy.coordinates.solar_system_ephemeris` (which is
         set to 'builtin' by default).
+    moon_alt_limit : `~astropy.units.Quantity`, optional
+        Altitude of the center of the Moon below which the Moon is considered
+        to be down. Use a negative value to keep counting moonlight until the
+        Moon is some way below the horizon. Default is 0 degrees.
     """
 
-    def __init__(self, min=None, max=None, ephemeris=None):
+    @u.quantity_input(moon_alt_limit=u.deg)
+    def __init__(self, min=None, max=None, ephemeris=None, moon_alt_limit=0*u.deg):
         self.min = min
         self.max = max
         self.ephemeris = ephemeris
+        self.moon_alt_limit = moon_alt_limit
 
     @classmethod
     def dark(cls, min=None, max=0.25, **kwargs):
         """
         Initialize a `~astroplan.constraints.MoonIlluminationConstraint`
         with defaults of no minimum and a maximum of 0.25.
+
+        With these defaults, the constraint is also satisfied whenever the
+        Moon is down.
 
         Parameters
         ----------
@@ -629,6 +650,10 @@ class MoonIlluminationConstraint(Constraint):
         max : float or `None` (optional)
             Maximum acceptable fractional illumination (inclusive). `None`
             indicates no limit.
+        **kwargs
+            Additional keyword arguments passed to
+            `~astroplan.constraints.MoonIlluminationConstraint` (such as
+            ``ephemeris`` and ``moon_alt_limit``).
         """
         return cls(min, max, **kwargs)
 
@@ -638,6 +663,9 @@ class MoonIlluminationConstraint(Constraint):
         Initialize a `~astroplan.constraints.MoonIlluminationConstraint`
         with defaults of a minimum of 0.25 and a maximum of 0.65.
 
+        With these defaults, the constraint is only satisfied while the Moon
+        is up.
+
         Parameters
         ----------
         min : float or `None` (optional)
@@ -646,6 +674,10 @@ class MoonIlluminationConstraint(Constraint):
         max : float or `None` (optional)
             Maximum acceptable fractional illumination (inclusive). `None`
             indicates no limit.
+        **kwargs
+            Additional keyword arguments passed to
+            `~astroplan.constraints.MoonIlluminationConstraint` (such as
+            ``ephemeris`` and ``moon_alt_limit``).
         """
         return cls(min, max, **kwargs)
 
@@ -655,6 +687,9 @@ class MoonIlluminationConstraint(Constraint):
         Initialize a `~astroplan.constraints.MoonIlluminationConstraint`
         with defaults of a minimum of 0.65 and no maximum.
 
+        With these defaults, the constraint is only satisfied while the Moon
+        is up.
+
         Parameters
         ----------
         min : float or `None` (optional)
@@ -663,6 +698,10 @@ class MoonIlluminationConstraint(Constraint):
         max : float or `None` (optional)
             Maximum acceptable fractional illumination (inclusive). `None`
             indicates no limit.
+        **kwargs
+            Additional keyword arguments passed to
+            `~astroplan.constraints.MoonIlluminationConstraint` (such as
+            ``ephemeris`` and ``moon_alt_limit``).
         """
         return cls(min, max, **kwargs)
 
@@ -670,8 +709,8 @@ class MoonIlluminationConstraint(Constraint):
         # first is the moon up?
         cached_moon = _get_moon_data(times, observer, ephemeris=self.ephemeris)
         moon_alt = cached_moon['altaz'].alt
-        moon_down_mask = moon_alt < 0
-        moon_up_mask = moon_alt >= 0
+        moon_down_mask = moon_alt < self.moon_alt_limit
+        moon_up_mask = moon_alt >= self.moon_alt_limit
 
         illumination = cached_moon['illum']
         if self.min is None and self.max is not None:
@@ -683,7 +722,7 @@ class MoonIlluminationConstraint(Constraint):
                     (illumination <= self.max)) & moon_up_mask
         else:
             raise ValueError("No max and/or min specified in "
-                             "MoonSeparationConstraint.")
+                             "MoonIlluminationConstraint.")
 
         return mask
 
