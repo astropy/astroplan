@@ -9,6 +9,7 @@ import json
 import astropy.units as u
 import pytest
 from astropy.coordinates import AltAz, EarthLocation, GCRS, ICRS, ITRS, SkyCoord, TEME
+from astropy.coordinates.name_resolve import NameResolveError
 from astropy.time import Time
 import numpy as np
 
@@ -130,17 +131,30 @@ def _omm_kvn(fields=ISS_OMM):
 def test_FixedTarget_from_name():
     """
     Check that resolving target names with the `SkyCoord.from_name` constructor
-    to produce a `FixedTarget` accurately resolves the coordinates of Polaris.
+    to produce a `FixedTarget` accurately resolves the coordinates of Polaris,
+    and that the target's name defaults to the query name.
     """
 
     # Resolve coordinates with SkyCoord.from_name classmethod
-    polaris_from_name = FixedTarget.from_name('Polaris')
-    polaris_from_name = FixedTarget.from_name('Polaris', name='Target 1')
+    try:
+        polaris = FixedTarget.from_name('Polaris')
+        polaris_renamed = FixedTarget.from_name('Polaris', name='Target 1')
+    except NameResolveError as err:
+        # Don't fail if the Sesame service is down. Other errors, e.g. the name
+        # not being found, are still failures.
+        if "All Sesame queries failed" not in str(err):
+            raise
+        pytest.skip(f"Sesame is unavailable: {err}")
+
     # Coordinates grabbed from SIMBAD
     polaris_from_SIMBAD = SkyCoord('02h31m49.09456s', '+89d15m50.7923s')
 
     # Make sure separation is small
-    assert polaris_from_name.coord.separation(polaris_from_SIMBAD) < 1*u.arcsec
+    assert polaris.coord.separation(polaris_from_SIMBAD) < 1*u.arcsec
+    assert polaris_renamed.coord.separation(polaris_from_SIMBAD) < 1*u.arcsec
+
+    assert polaris.name == 'Polaris'
+    assert polaris_renamed.name == 'Target 1'
 
 
 @pytest.mark.remote_data
