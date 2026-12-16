@@ -412,7 +412,8 @@ def get_skycoord(targets, times=None, observer=None):
     Parameters
     ----------
     targets : list, `~astropy.coordinates.SkyCoord`, `~astroplan.Target`
-        Either a single target or a list of targets.
+        Either a single target or a list (or one-dimensional
+        `~numpy.ndarray`) of targets.
 
     times : `~astropy.time.Time` or time-like (optional)
         Times at which to evaluate time-dependent targets. Required if any
@@ -442,6 +443,11 @@ def get_skycoord(targets, times=None, observer=None):
         if callable(getattr(obj, "get_skycoord", None)):
             return obj.get_skycoord(times, observer=observer)
         return obj
+
+    if isinstance(targets, np.ndarray):
+        if targets.ndim != 1:
+            raise ValueError("An array of targets must be one-dimensional.")
+        targets = list(targets)
 
     # Ignore non-scalar SkyCoords targets here
     # e.g. from get_body/get_sun, because they represent a single target

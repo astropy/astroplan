@@ -22,6 +22,7 @@ except ImportError:
 
 # Package
 from astroplan.exceptions import AstroplanWarning, SatellitePropagationWarning
+from astroplan.constraints import AltitudeConstraint, is_observable
 from astroplan.target import FixedTarget, AltAzTarget, get_skycoord
 from astroplan.satellite import SGP4SatelliteTarget
 from astroplan.observer import Observer
@@ -915,3 +916,34 @@ def test_get_skycoord_forwards_observer(observer_dependent_target):
     altaz = observer.altaz(times, target)
 
     assert altaz.shape == times.shape
+
+
+@pytest.mark.parametrize("as_target", [True, False])
+def test_array_of_targets(as_target):
+    """A 1D object array of targets is equivalent to a list of them (#513)."""
+    targets = [SkyCoord(ra*u.deg, 10*u.deg) for ra in (0, 40, 80)]
+    if as_target:
+        targets = [FixedTarget(coord, name=str(i)) for i, coord in enumerate(targets)]
+    target_array = np.array(targets)
+    assert target_array.dtype == object
+
+    coord = get_skycoord(target_array)
+    expected = get_skycoord(targets)
+    assert coord.shape == (3,)
+    assert np.all(coord.ra == expected.ra) and np.all(coord.dec == expected.dec)
+
+    # The use case in #513: select targets with a mask
+    assert get_skycoord(target_array[[True, False, True]]).shape == (2,)
+
+    observer = Observer(latitude=0*u.deg, longitude=0*u.deg)
+    times = Time("2020-01-01") + np.arange(5)*u.hour
+    constraints = [AltitudeConstraint(min=20*u.deg)]
+    observable = is_observable(constraints, observer, target_array, times=times)
+    assert list(observable) == list(is_observable(constraints, observer, targets, times=times))
+
+
+def test_get_skycoord_rejects_non_1d_array_of_targets():
+    coord = SkyCoord(0*u.deg, 0*u.deg)
+    for bad in (np.array(coord, dtype=object), np.array([[coord, coord], [coord, coord]])):
+        with pytest.raises(ValueError, match="one-dimensional"):
+            get_skycoord(bad)

@@ -130,6 +130,29 @@ def test_targets_keep_distinct_colors(plot_function, observer, times):
     plt.close(fig)
 
 
+@pytest.mark.parametrize("constraints", [None, [AltitudeConstraint(min=70 * u.deg)]])
+@pytest.mark.parametrize("plot_function", PLOT_FUNCTIONS)
+def test_array_of_targets(plot_function, constraints, observer, times):
+    """An array of targets is plotted like a list of them (#513)."""
+    fig, ax = plt.subplots()
+    plot_function(np.array([_target(0, 'A'), _target(0, 'B')]), observer, times, ax=ax,
+                  constraints=constraints)
+    assert ax.get_legend_handles_labels()[1] == ['A', 'B']
+    plt.close(fig)
+
+
+@pytest.mark.parametrize("constraints", [None, [AltitudeConstraint(min=70 * u.deg)]])
+@pytest.mark.parametrize("plot_function", PLOT_FUNCTIONS)
+def test_rejects_non_1d_array_of_targets(plot_function, constraints, observer, times):
+    """0D and 2D arrays of targets are rejected even without constraints (#513)."""
+    t = _target(0, 'A')
+    fig, ax = plt.subplots()
+    for bad in (np.array(t, dtype=object), np.array([[t, t], [t, t]])):
+        with pytest.raises(ValueError, match="one-dimensional"):
+            plot_function(bad, observer, times, ax=ax, constraints=constraints)
+    plt.close(fig)
+
+
 @pytest.mark.parametrize("plot_function", PLOT_FUNCTIONS)
 @pytest.mark.parametrize("boolean", [True, False])
 def test_single_sample_violation_is_visible(plot_function, boolean, observer, times):

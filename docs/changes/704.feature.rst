@@ -1,0 +1,2 @@
+Accept a one-dimensional NumPy array of targets wherever a list of targets is
+accepted, e.g. in ``is_observable``, ``Observer.altaz`` and ``plot_airmass``.
