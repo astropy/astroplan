@@ -28,6 +28,7 @@ __all__ = ["AltitudeConstraint", "AirmassConstraint", "AtNightConstraint",
            "is_observable", "is_always_observable", "time_grid_from_range",
            "GalacticLatitudeConstraint", "SunAltitudeConstraint",
            "SunSeparationConstraint",
+           "MoonAltitudeConstraint",
            "MoonSeparationConstraint", "MoonIlluminationConstraint",
            "LocalTimeConstraint", "PrimaryEclipseConstraint",
            "SecondaryEclipseConstraint", "Constraint", "TimeConstraint",
@@ -635,6 +636,44 @@ class SunSeparationConstraint(Constraint):
             raise ValueError("No max and/or min specified in "
                              "SunSeparationConstraint.")
         return mask
+
+
+class MoonAltitudeConstraint(_BodyAltitudeConstraint):
+    """
+    Constrain the altitude of the Earth's moon, whatever the target.
+
+    Parameters
+    ----------
+    min : `~astropy.units.Quantity` or `None`
+        Minimum altitude of the Moon (inclusive). `None` indicates no limit.
+    max : `~astropy.units.Quantity` or `None`
+        Maximum altitude of the Moon (inclusive). `None` indicates no limit.
+    boolean_constraint : bool
+        If True, the constraint is treated as a boolean (True for within the
+        limits and False for outside).  If False, the constraint returns a
+        float on [0, 1], where 1 is the min altitude and 0 is the max, so
+        that a lower Moon is better. Limits that are `None` are taken to be
+        -90 and 90 degrees.
+    ephemeris : str, optional
+        Ephemeris to use.  If not given, use the one set with
+        `~astropy.coordinates.solar_system_ephemeris` (which is
+        set to 'builtin' by default).
+
+    Examples
+    --------
+    To create a constraint that requires the Moon to be at least 20 degrees
+    above the horizon, e.g. to observe a lunar occultation::
+
+        MoonAltitudeConstraint(min=20*u.deg)
+    """
+
+    @u.quantity_input(min=u.deg, max=u.deg)
+    def __init__(self, min=None, max=None, boolean_constraint=True, ephemeris=None):
+        super().__init__(min=min, max=max, boolean_constraint=boolean_constraint)
+        self.ephemeris = ephemeris
+
+    def _get_body_altitudes(self, times, observer):
+        return _get_moon_data(times, observer, ephemeris=self.ephemeris)['altaz'].alt
 
 
 class MoonSeparationConstraint(Constraint):
