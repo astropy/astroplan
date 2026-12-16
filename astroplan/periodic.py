@@ -1,6 +1,7 @@
 # Licensed under a 3-clause BSD style license - see LICENSE.rst
 import numpy as np
 import astropy.units as u
+from astropy.table import Table
 from astropy.time import Time
 
 __all__ = ['PeriodicEvent', 'EclipsingSystem']
@@ -231,6 +232,44 @@ class EclipsingSystem(PeriodicEvent):
         """
         return self._next_eclipse_times(time, self._secondary_eclipse_phase(),
                                         n_eclipses)
+
+    def next_eclipse(self, time, n_eclipses=1):
+        """
+        Next eclipses after ``time``, whether primary or secondary.
+
+        .. warning::
+            Barycentric offsets are ignored in the current implementation.
+
+        Parameters
+        ----------
+        time : `~astropy.time.Time`
+            Find the next eclipses after ``time``, which must be a scalar
+        n_eclipses : int (optional)
+            Return the next ``n_eclipses`` eclipses after ``time``, counting
+            primary and secondary eclipses together. Default is 1.
+
+        Returns
+        -------
+        eclipses : `~astropy.table.Table`
+            The next ``n_eclipses`` eclipses in order of time, with the
+            mid-eclipse times in column ``'time'``, and either ``'primary'``
+            or ``'secondary'`` in column ``'eclipse'``
+
+        See Also
+        --------
+        next_primary_eclipse_time, next_secondary_eclipse_time
+        """
+        if not time.isscalar:
+            raise ValueError("time must be a scalar.")
+
+        primary = self.next_primary_eclipse_time(time, n_eclipses=n_eclipses)
+        secondary = self.next_secondary_eclipse_time(time, n_eclipses=n_eclipses)
+        wait = np.concatenate([(primary - time).to_value(u.day),
+                               (secondary - time).to_value(u.day)])
+        kind = np.repeat(['primary', 'secondary'], n_eclipses)
+        order = np.argsort(wait)[:n_eclipses]
+        return Table([time + wait[order]*u.day, kind[order]],
+                     names=['time', 'eclipse'])
 
     def _next_eclipse_times(self, time, eclipse_phase, n_eclipses):
         """
