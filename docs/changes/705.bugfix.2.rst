@@ -1,2 +1,0 @@
-Fix ``plot_schedule_airmass`` returning ``None`` instead of the
-``matplotlib.axes.Axes`` object described in its docstring.

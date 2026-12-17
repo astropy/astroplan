@@ -1,3 +1,0 @@
-Add a ``constraints`` keyword to ``plot_airmass`` and ``plot_altitude``
-that draws each target's curve dashed wherever any of the given constraints
-is not met, and with a thicker line wherever all of them are met.

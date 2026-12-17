@@ -1,5 +1,0 @@
-Add ``observable_interval``, ``weeks_observable`` and ``days_observable``,
-which generalize ``months_observable`` to other intervals. Days are returned
-as ``datetime.date`` objects and weeks as ``(year, ISO week)`` tuples, both
-labeling each night by the local date on which it starts in the observer's
-timezone.

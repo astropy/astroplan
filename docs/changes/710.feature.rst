@@ -1,3 +1,0 @@
-Add ``SunAltitudeConstraint`` to constrain the altitude of the Sun with a minimum
-and/or maximum, e.g. for daytime or twilight observations.
-``AtNightConstraint`` is now a subclass of it.

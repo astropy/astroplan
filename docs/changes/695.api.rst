@@ -1,2 +1,0 @@
-``AtNightConstraint`` now checks that ``max_solar_altitude`` is an angle
-when it is created, instead of failing later when evaluated.
