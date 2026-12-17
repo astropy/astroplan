@@ -1,4 +1,0 @@
-Fix cached altitudes ignoring the atmospheric settings used for refraction.
-``AtNightConstraint`` with and without ``force_pressure_zero``, or after the
-observer's pressure, temperature or humidity changed, could reuse solar,
-lunar or target altitudes computed with other settings.

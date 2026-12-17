@@ -1,2 +1,0 @@
-``Scorer.targets`` now stores the original targets as a list instead
-of combining them into a ``SkyCoord``.

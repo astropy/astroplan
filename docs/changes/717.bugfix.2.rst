@@ -1,2 +1,0 @@
-Fixed ``plot_altitude`` shading the wrong ends of the y-axis when
-``min_region`` or ``max_region`` is set.

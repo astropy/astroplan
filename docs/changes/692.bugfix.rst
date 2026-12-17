@@ -1,2 +1,0 @@
-Fix rise, set and twilight times raising ``IndexError`` when the input
-``Time`` has an array of locations, one per time.

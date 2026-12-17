@@ -1,2 +1,0 @@
-Fix ``plot_schedule_airmass`` assigning colors to targets in an arbitrary order
-that changed from run to run. Targets are now colored in order of priority.
