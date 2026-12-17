@@ -721,7 +721,7 @@ def plot_schedule_altitude(schedule, show_night=False, cmap='cool'):
 
 
 def plot_parallactic(target, observer, time, ax=None, style_kwargs=None,
-                     style_sheet=None):
+                     style_sheet=None, unit=u.deg):
     """
     Plots parallactic angle as a function of time for a given target.
 
@@ -769,6 +769,10 @@ def plot_parallactic(target, observer, time, ax=None, style_kwargs=None,
         astroplan, print *astroplan.plots.available_style_sheets*. Defaults
         to the light theme.
 
+    unit : `~astropy.units.UnitBase` or str, optional
+        Angular unit for the parallactic angle y-axis. Defaults to degrees
+        (``astropy.units.deg``).
+
     Returns
     -------
     ax :  `~matplotlib.axes.Axes`
@@ -802,7 +806,8 @@ def plot_parallactic(target, observer, time, ax=None, style_kwargs=None,
                       PlotWarning)
 
     # Calculate parallactic angle.
-    p_angle = observer.parallactic_angle(time, target)
+    unit = u.Unit(unit)
+    p_angle = observer.parallactic_angle(time, target).to_value(unit)
 
     # Some checks & info for labels.
     assert len(time) == len(p_angle)
@@ -823,7 +828,7 @@ def plot_parallactic(target, observer, time, ax=None, style_kwargs=None,
     plt.setp(ax.get_xticklabels(), rotation=30, ha='right')
 
     # Set labels.
-    ax.set_ylabel("Parallactic Angle - Radians")
+    ax.set_ylabel(f"Parallactic Angle [{unit}]")
     ax.set_xlabel("Time from {0} [UTC]".format(min(time).datetime.date()))
 
     # Redraw figure for interactive sessions.

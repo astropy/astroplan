@@ -173,11 +173,33 @@ def test_plot_parallactic():
     location = EarthLocation.from_geodetic(lon=0*u.deg, lat=51*u.deg, height=0*u.m)
     observer = Observer(location=location)
     target = FixedTarget(coord=SkyCoord(ra=10*u.deg, dec=45*u.deg), name='test')
-    time = Time('2024-01-01 00:00:00')
+    times = Time('2024-01-01 00:00:00') + np.linspace(-6, 6, 5)*u.hour
+    expected = observer.parallactic_angle(times, target)
 
     fig, ax = plt.subplots()
-    result = plot_parallactic(target, observer, time, ax=ax)
+    result = plot_parallactic(target, observer, Time('2024-01-01 00:00:00'), ax=ax)
     assert result is ax
+    assert ax.get_ylabel() == "Parallactic Angle [deg]"
+    assert len(ax.lines[0].get_ydata()) == 100
+    plt.close(fig)
+
+    fig, ax = plt.subplots()
+    result = plot_parallactic(target, observer, times, ax=ax)
+    assert result is ax
+    assert ax.get_ylabel() == "Parallactic Angle [deg]"
+    np.testing.assert_allclose(ax.lines[0].get_ydata(), expected.to_value(u.deg))
+    plt.close(fig)
+
+    for unit in (u.rad, 'rad'):
+        fig, ax = plt.subplots()
+        plot_parallactic(target, observer, times, ax=ax, unit=unit)
+        assert ax.get_ylabel() == "Parallactic Angle [rad]"
+        np.testing.assert_allclose(ax.lines[0].get_ydata(), expected.to_value(u.rad))
+        plt.close(fig)
+
+    fig, ax = plt.subplots()
+    with pytest.raises(u.UnitConversionError):
+        plot_parallactic(target, observer, times, ax=ax, unit=u.m)
     plt.close(fig)
 
 
@@ -287,4 +309,28 @@ def test_plot_sky_single_color():
     ax = fig.add_subplot(projection='polar')
     plot_sky(target, observer, time, ax=ax, style_kwargs={'c': 'red'})
     np.testing.assert_allclose(ax.collections[0].get_facecolor()[0], to_rgba('red'))
+    plt.close(fig)
+
+
+@pytest.mark.skipif('not HAS_MATPLOTLIB')
+def test_plot_sky_theta_labels():
+    import matplotlib.pyplot as plt
+
+    from astroplan.plots import plot_sky
+
+    observer, target, time, _ = _plot_sky_setup()
+    fig = plt.figure()
+    ax = fig.add_subplot(projection='polar')
+    plot_sky(target, observer, time, ax=ax)
+    labels = [t.get_text() for t in ax.get_xticklabels()]
+    assert labels == ['N\n0° Az', '45°', 'E\n90°', '135°', 'S\n180°', '225°', 'W\n270°', '']
+    assert ax.xaxis.majorTicks[0].get_pad() == 12
+    plt.close(fig)
+
+    fig = plt.figure()
+    ax = fig.add_subplot(projection='polar')
+    plot_sky(target, observer, time, ax=ax, az_label_offset=0.5*u.deg)
+    labels = [t.get_text() for t in ax.get_xticklabels()]
+    assert labels[0] == 'N\n0.5° Az'
+    assert labels[6] == 'W\n270.5°'
     plt.close(fig)

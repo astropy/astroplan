@@ -222,24 +222,23 @@ def plot_sky(target, observer, time, ax=None, style_kwargs=None,
 
     theta_labels = []
     for chunk in range(0, 7):
-        label_angle = (az_label_offset*(1/u.deg)) + (chunk*45.0)
-        while label_angle >= 360.0:
-            label_angle -= 360.0
+        label_angle = (az_label_offset.to_value(u.deg) + chunk * 45.0) % 360.0
+        angle_str = f'{label_angle:g}{degree_sign}'
         if chunk == 0:
-            theta_labels.append('N ' + '\n' + str(label_angle) + degree_sign
-                                + ' Az')
+            theta_labels.append('N\n' + angle_str + ' Az')
         elif chunk == 2:
-            theta_labels.append('E' + '\n' + str(label_angle) + degree_sign)
+            theta_labels.append('E\n' + angle_str)
         elif chunk == 4:
-            theta_labels.append('S' + '\n' + str(label_angle) + degree_sign)
+            theta_labels.append('S\n' + angle_str)
         elif chunk == 6:
-            theta_labels.append('W' + '\n' + str(label_angle) + degree_sign)
+            theta_labels.append('W\n' + angle_str)
         else:
-            theta_labels.append(str(label_angle) + degree_sign)
+            theta_labels.append(angle_str)
     theta_labels.append('')
     # Set ticks and labels.
     ax.set_rgrids(range(1, 106, 15), r_labels, angle=-45)
     ax.set_thetagrids(range(0, 360, 45), theta_labels)
+    ax.tick_params(axis='x', pad=12)
 
     # Below commands don't seem to work for setting ticks/labels.
     # ax.rgrids(range(1, 91, 15), r_labels, angle=-45)
