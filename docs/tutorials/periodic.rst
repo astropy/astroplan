@@ -78,6 +78,19 @@ You can compute the next ten mid-transit times with the ``n_eclipses`` keyword:
                                                   '2016-01-10 17:27:26.404' '2016-01-14 06:03:04.682'
                                                   '2016-01-17 18:38:42.960']>
 
+To list the next eclipses of either type in order of time, use
+`~astroplan.EclipsingSystem.next_eclipse`, which returns a table:
+
+.. code-block:: python
+
+    >>> print(hd209458.next_eclipse(observing_time, n_eclipses=4))
+              time           eclipse
+    ----------------------- ---------
+    2016-01-01 21:58:20.708 secondary
+    2016-01-03 16:16:09.848   primary
+    2016-01-05 10:33:58.987 secondary
+    2016-01-07 04:51:48.126   primary
+
 It's often useful to know the ingress and egress times of the next transits
 when planning observations, which you can find with
 `~astroplan.EclipsingSystem.next_primary_ingress_egress_time`:
