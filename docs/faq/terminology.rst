@@ -34,13 +34,14 @@ Core concepts
 * **transitioner** (`~astroplan.Transitioner`) and **transition block**
   (`~astroplan.TransitionBlock`): computes the time needed to move between two
   consecutive **observing blocks** (telescope slew plus instrument
-  reconfigurations such as filter changes) and inserts a corresponding
-  transition block into the schedule.
+  reconfigurations such as filter changes) and creates a corresponding
+  transition block, which the **scheduler** inserts into the schedule.
 * **schedule** (`~astroplan.Schedule`) and **slot** (`~astroplan.Slot`): a
   time span partitioned into slots that are either open (unscheduled) or
   occupied by an **observing block** or **transition block**.
-* **scheduler** (`~astroplan.Scheduler`): uses a **scorer** and optional
-  **transitioner** to place a list of **observing blocks** into a **schedule**.
+* **scheduler** (`~astroplan.Scheduler`): uses the **scores** of a list of
+  **observing blocks** and a (required) **transitioner** to place the blocks
+  into a **schedule**.
 
 Built-in schedulers
 -------------------

@@ -39,9 +39,10 @@ Testing
 =======
 
 If you want to check that all the tests are running correctly with your Python
-configuration, install the test dependencies (``pip install "astroplan[test]"``)
-and run the following from the command line::
+configuration, run the following from the top-level directory of a copy of the
+`source code <https://github.com/astropy/astroplan>`__::
 
+    pip install -e ".[test]"
     pytest astroplan docs
 
 If there are no errors, you are good to go!
