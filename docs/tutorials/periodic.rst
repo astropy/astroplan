@@ -8,10 +8,6 @@
 Observing Transiting Exoplanets and Eclipsing Binaries
 ******************************************************
 
-.. note::
-    The ``periodic`` module is new and under development. The API may change in
-    upcoming versions of astroplan, and pull requests are welcome!
-
 .. warning::
 
     There are currently two major caveats in the implementation of
@@ -69,7 +65,7 @@ transit and secondary eclipse using the
     >>> hd209458.next_secondary_eclipse_time(observing_time)
     <Time object: scale='utc' format='iso' value=['2016-01-01 21:58:20.708']>
 
-You can compute the next ten mid-transit times with the ``n_eclipses`` keyword:
+You can compute the next five mid-transit times with the ``n_eclipses`` keyword:
 
 .. code-block:: python
 
@@ -111,10 +107,9 @@ approximation is only accurate when the orbital eccentricity is small.
 Transit times via astroquery
 ============================
 
-The development version of `astroquery`_ allows users to query for properties of
-known exoplanets with three different services:
-`~astroquery.ipac.nexsci.nasa_exoplanet_archive`, `~astroquery.exoplanet_orbit_database`,
-and `~astroquery.open_exoplanet_catalogue`. In the example below, we will query
+`astroquery`_ allows users to query for properties of known exoplanets, for
+example using `~astroquery.ipac.nexsci.nasa_exoplanet_archive` or
+`~astroquery.open_exoplanet_catalogue`. In the example below, we will query
 for the properties of the transiting exoplanet TRAPPIST-1 b with astroquery, and
 calculate the times of the next three transits with
 `~astroplan.EclipsingSystem`.
@@ -133,7 +128,7 @@ calculate the times of the next three transits with
     >>> period = planet_properties['pl_orbper']
     >>> transit_duration = planet_properties['pl_trandur']
 
-    >>> # Create an EclipsingSystem object for HD 209458
+    >>> # Create an EclipsingSystem object for TRAPPIST-1 b
     >>> from astroplan import EclipsingSystem
     >>> trappist1b = EclipsingSystem(primary_eclipse_time=epoch, orbital_period=period,
     ...                              duration=transit_duration)
@@ -182,7 +177,7 @@ Then we compute a list of mid-transit times over the next year:
 Finally, we can check if the target is observable at each transit time, given
 our constraints on the altitude of the target (`~astroplan.AltitudeConstraint`)
 and the time of observations (`~astroplan.LocalTimeConstraint` and
-`~astroplan.AtNightConstraint`) with the function`~astroplan.is_event_observable`:
+`~astroplan.AtNightConstraint`) with the function `~astroplan.is_event_observable`:
 
 .. code-block:: python
 
