@@ -473,7 +473,7 @@ def plot_altitude(targets, observer, time, ax=None, style_kwargs=None,
 
     time : `~astropy.time.Time`
         If scalar (e.g., ``Time('2000-1-1')``), will result in plotting target
-        altitudes once an hour over a 24-hour window.
+        altitudes at 100 evenly spaced points over a 24-hour window.
         If non-scalar (e.g., ``Time(['2000-1-1'])``, ``[Time('2000-1-1')]``,
         ``Time(['2000-1-1', '2000-1-2'])``),
         will result in plotting data at the exact times specified.
@@ -491,22 +491,24 @@ def plot_altitude(targets, observer, time, ax=None, style_kwargs=None,
     style_sheet : dict or `None` (optional)
         matplotlib style sheet to use. To see available style sheets in
         astroplan, print *astroplan.plots.available_style_sheets*. Defaults
-        to the light theme.
+        to `None` (uses the current matplotlib style).
 
     brightness_shading : bool
         Shade background of plot to scale roughly with sky brightness. Dark
         shading signifies times when the sun is below the horizon. Default
         is `False`.
 
-    altitude_yaxis : bool
+    airmass_yaxis : bool
         Add alternative y-axis on the right side of the figure with target
-        altitude. Default is `False`.
+        airmass. Default is `False`.
 
     min_altitude : float
-        Lower limit of y-axis altitude range in the plot. Default is ``1.0``.
+        Lower limit of y-axis altitude range in the plot (in degrees).
+        Default is ``0``.
 
     max_altitude : float
-        Upper limit of y-axis altitude range in the plot. Default is ``3.0``.
+        Upper limit of y-axis altitude range in the plot (in degrees).
+        Default is ``90``.
 
     min_region : float
         If set, defines an interval between ``min_altitude`` and ``min_region``
@@ -586,12 +588,12 @@ def plot_altitude(targets, observer, time, ax=None, style_kwargs=None,
     ax.set_ylim([min_altitude, max_altitude])
 
     # Draw lo/hi limit regions, if present
-    ymax, ymin = ax.get_ylim()       # should be (hi_limit, lo_limit)
+    ymin, ymax = ax.get_ylim()
 
     if max_region is not None:
-        ax.axhspan(ymax, max_region, facecolor='#F9EB4E', alpha=0.10)
+        ax.axhspan(max_region, ymax, facecolor='#F9EB4E', alpha=0.10)
     if min_region is not None:
-        ax.axhspan(min_region, ymin, facecolor='#F9EB4E', alpha=0.10)
+        ax.axhspan(ymin, min_region, facecolor='#F9EB4E', alpha=0.10)
 
     # Set labels.
     ax.set_ylabel("Altitude")
@@ -751,7 +753,7 @@ def plot_parallactic(target, observer, time, ax=None, style_kwargs=None,
 
     time : `~astropy.time.Time`
         If scalar (e.g., ``Time('2000-1-1')``), will result in plotting target
-        parallactic angle once an hour over a 24-hour window.
+        parallactic angle at 100 evenly spaced points over a 24-hour window.
         If non-scalar (e.g., ``Time(['2000-1-1'])``, ``[Time('2000-1-1')]``,
         ``Time(['2000-1-1', '2000-1-2'])``),
         will result in plotting data at the exact times specified.
@@ -767,7 +769,7 @@ def plot_parallactic(target, observer, time, ax=None, style_kwargs=None,
     style_sheet : dict or `None` (optional)
         matplotlib style sheet to use. To see available style sheets in
         astroplan, print *astroplan.plots.available_style_sheets*. Defaults
-        to the light theme.
+        to `None` (uses the current matplotlib style).
 
     unit : `~astropy.units.UnitBase` or str, optional
         Angular unit for the parallactic angle y-axis. Defaults to degrees

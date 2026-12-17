@@ -79,6 +79,28 @@ def test_plot_altitude():
 
 
 @pytest.mark.skipif('not HAS_MATPLOTLIB')
+def test_plot_altitude_regions():
+    import matplotlib.pyplot as plt
+
+    from astroplan import Observer
+    from astroplan.target import FixedTarget
+    from astroplan.plots.time_dependent import plot_altitude
+
+    location = EarthLocation.from_geodetic(lon=0*u.deg, lat=51*u.deg, height=0*u.m)
+    observer = Observer(location=location)
+    target = FixedTarget(coord=SkyCoord(ra=10*u.deg, dec=45*u.deg), name='test')
+    time = Time('2024-01-01 00:00:00')
+
+    fig, ax = plt.subplots()
+    plot_altitude(target, observer, time, ax=ax, min_altitude=10, max_altitude=85,
+                  min_region=20, max_region=75)
+    spans = sorted((patch.get_y(), patch.get_y() + patch.get_height())
+                   for patch in ax.patches)
+    assert spans == [(10, 20), (75, 85)]
+    plt.close(fig)
+
+
+@pytest.mark.skipif('not HAS_MATPLOTLIB')
 def test_plot_altitude_local_timezone():
     import datetime
     import zoneinfo
