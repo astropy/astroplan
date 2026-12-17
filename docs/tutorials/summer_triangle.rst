@@ -254,12 +254,6 @@ can plot it over the course of the night (for more on plotting see :doc:`plots`)
     plot_airmass(vega, subaru, time)
     plot_airmass(deneb, subaru, time)
 
-    # Note that you don't need this code block to produce the plot.
-    # It reduces the plot size for the documentation.
-    ax = plt.gca()
-    box = ax.get_position()
-    ax.set_position([box.x0, box.y0, box.width * 0.8, box.height * 0.8])
-
     plt.legend(loc=1, bbox_to_anchor=(1.35, 1))
     plt.tight_layout()
     plt.show()
@@ -500,12 +494,6 @@ targets lay in the sky:
     plot_sky(vega, subaru, start)
     plot_sky(deneb, subaru, start, style_kwargs=deneb_style)
 
-    # Note that you don't need this code block to produce the plot.
-    # It reduces the plot size for the documentation.
-    ax = plt.gca()
-    box = ax.get_position()
-    ax.set_position([box.x0, box.y0, box.width * 0.75, box.height * 0.75])
-
     plt.legend(loc='center left', bbox_to_anchor=(1.25, 0.5))
     plt.tight_layout()
     plt.show()
@@ -513,12 +501,6 @@ targets lay in the sky:
     plot_sky(altair, subaru, end, style_kwargs=altair_style)
     plot_sky(vega, subaru, end)
     plot_sky(deneb, subaru, end, style_kwargs=deneb_style)
-
-    # Note that you don't need this code block to produce the plot.
-    # It reduces the plot size for the documentation.
-    ax = plt.gca()
-    box = ax.get_position()
-    ax.set_position([box.x0, box.y0, box.width * 0.75, box.height * 0.75])
 
     plt.legend(loc='center left', bbox_to_anchor=(1.25, 0.5))
     plt.tight_layout()
