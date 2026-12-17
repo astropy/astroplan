@@ -1016,15 +1016,20 @@ class TimeConstraint(Constraint):
                              "both are arrays of time windows.")
 
     def compute_constraint(self, times, observer, targets):
-        with warnings.catch_warnings():
-            warnings.simplefilter('ignore')
-            min_time = Time("1950-01-01T00:00:00") if self.min is None else self.min
-            max_time = Time("2120-01-01T00:00:00") if self.max is None else self.max
-        if min_time.isscalar and max_time.isscalar:
-            return np.logical_and(times > min_time, times < max_time)
-        # add a trailing axis for the windows and pass if in any of them
-        times = times[..., np.newaxis]
-        return np.any(np.logical_and(times > min_time, times < max_time), axis=-1)
+        # Only compare supplied limits. An open window has no cutoff date.
+        multiple = any(limit is not None and not limit.isscalar
+                       for limit in (self.min, self.max))
+        if multiple:
+            times = times[..., np.newaxis]
+        if self.min is None:
+            mask = times < self.max
+        elif self.max is None:
+            mask = times > self.min
+        else:
+            mask = np.logical_and(times > self.min, times < self.max)
+        if multiple:
+            return np.any(mask, axis=-1)
+        return np.bool_(mask) if isinstance(mask, bool) else mask
 
 
 class PrimaryEclipseConstraint(Constraint):
