@@ -253,7 +253,9 @@ targets.
 Targets are colored in order of priority. If the default colors are hard to
 tell apart, e.g. because there are many targets, choose another matplotlib
 colormap with the ``cmap`` argument, such as
-``plot_schedule_airmass(priority_schedule, cmap="turbo")``.
+``plot_schedule_airmass(priority_schedule, cmap="turbo")``. To plot the altitudes
+of the targets instead of their airmasses, use
+`~astroplan.plots.plot_schedule_altitude`, which takes the same arguments.
 
 .. plot::
 
