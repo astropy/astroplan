@@ -20,9 +20,9 @@ def plot_finder_image(target, survey='DSS', fov_radius=10*u.arcmin,
     Survey images are retrieved from NASA Goddard's SkyView service via
     ``astroquery.skyview.SkyView``.
 
-    If a `~matplotlib.axes.Axes` object already exists, plots the finder image
-    on top. Otherwise, creates a new `~matplotlib.axes.Axes`
-    object with the finder image.
+    If an `~matplotlib.axes.Axes` object is passed via ``ax``, plots the finder
+    image on it. Otherwise, creates a new WCS-projected `~matplotlib.axes.Axes`
+    on the current figure.
 
     Parameters
     ----------
@@ -44,7 +44,7 @@ def plot_finder_image(target, survey='DSS', fov_radius=10*u.arcmin,
 
     ax : `~matplotlib.axes.Axes` or None, optional.
         The `~matplotlib.axes.Axes` object to be drawn on.
-        If None, uses the current `~matplotlib.axes.Axes`.
+        If `None`, creates a new WCS-projected subplot on the current figure.
 
     grid : bool, optional.
         Grid is drawn if `True`. `False` by default.

@@ -58,7 +58,7 @@ def _process_nans_in_jds(jds):
     """
     Some functions calculate times for events that won't happen, yielding nans. This wrapper
     manages vectors of (potentially) invalid JDs that must be passed to the astropy.time.Time
-    constructor. Returns a masked Time object.
+    constructor. Returns a `~numpy.ndarray` or `~numpy.ma.MaskedArray` of JDs.
     """
     if np.isscalar(jds):
         jds = np.array([jds])
@@ -77,8 +77,8 @@ def _generate_24hr_grid(t0, start, end, n_grid_points, for_deriv=False):
     """
     Generate a nearly linearly spaced grid of time durations.
 
-    The midpoints of these grid points will span times from ``t0``+``start``
-    to ``t0``+``end``, including the end points, which is useful when taking
+    The midpoints of these grid points will span times from ``t0 + start``
+    to ``t0 + end``, including the end points, which is useful when taking
     numerical derivatives.
 
     Parameters
@@ -92,10 +92,10 @@ def _generate_24hr_grid(t0, start, end, n_grid_points, for_deriv=False):
     end : float
         Number of days before/after ``t0`` to end the grid.
 
-    n_grid_points : int (optional)
+    n_grid_points : int
         Number of grid points to generate
 
-    for_deriv : bool
+    for_deriv : bool, optional
         Generate time series for taking numerical derivative (modify
         bounds)?
 
@@ -170,8 +170,8 @@ class Observer:
 
     Examples
     --------
-    We can create an observer at Subaru Observatory in Hawaii two ways. First,
-    locations for some observatories are stored in astroplan, and these can be
+    We can create an observer at Subaru Observatory in Hawaii three ways. First,
+    locations for some observatories are available in astropy, and these can be
     accessed by name, like so:
 
     >>> from astroplan import Observer
@@ -449,12 +449,12 @@ class Observer:
         Parameters
         ----------
         astropy_time : `~astropy.time.Time`
-            Scalar or list-like.
+            Scalar or array-valued `~astropy.time.Time`.
 
         Returns
         -------
-        `~datetime.datetime`
-            Localized datetime, where the timezone of the datetime is
+        `~datetime.datetime` or list of `~datetime.datetime`
+            Localized datetime(s), where the timezone of the datetime is
             set by the ``timezone`` keyword argument of the
             `~astroplan.Observer` constructor.
 
@@ -499,8 +499,8 @@ class Observer:
         Examples
         --------
         Convert a localized `~datetime.datetime` to a `~astropy.time.Time`
-        object. Non-localized datetimes are assumed to be UTC.
-        <Time object: scale='utc' format='datetime' value=1999-12-31 06:00:00>
+        object. Naive (non-localized) datetimes are assumed to be in the
+        observer's timezone.
 
         >>> from astroplan import Observer
         >>> import datetime
@@ -546,6 +546,8 @@ class Observer:
         return a single `~astropy.time.Time` and `~astropy.coordinates.SkyCoord`
         for each argument, which may be non-scalar if necessary.
 
+        Parameters
+        ----------
         time : `~astropy.time.Time` or other (see below)
             The time(s) to use in the calculation. It can be anything that
             `~astropy.time.Time` will accept (including a `~astropy.time.Time`
@@ -554,7 +556,7 @@ class Observer:
         target : `~astroplan.FixedTarget`, `~astropy.coordinates.SkyCoord`, or list
             The target(s) to use in the calculation.
 
-        grid_times_targets: bool
+        grid_times_targets : bool
             If True, the target object will have extra dimensions packed onto
             the end, so that calculations with M targets and N times will
             return an (M, N) shaped result. Otherwise, we rely on broadcasting
@@ -634,8 +636,9 @@ class Observer:
 
         Returns
         -------
-        `~astropy.coordinates.SkyCoord`
-            The position of the solar system body at the requested time.
+        `~astropy.coordinates.SkyCoord` or `None`
+            The position of the solar system body at the requested time, or
+            `None` if ``compute=False`` and the position is not cached.
 
         Examples
         --------
@@ -695,7 +698,7 @@ class Observer:
         obswl : `~astropy.units.Quantity` (optional)
             Wavelength of the observation used in the calculation.
 
-        grid_times_targets: bool (optional)
+        grid_times_targets : bool (optional)
             If True, the target object will have extra dimensions packed
             onto the end, so that calculations with M targets and N times
             will return an (M, N) shaped result. Otherwise, we rely on
@@ -704,7 +707,7 @@ class Observer:
 
         Returns
         -------
-        `~astropy.coordinates.AltAz`
+        `~astropy.coordinates.AltAz` or `~astropy.coordinates.SkyCoord`
             If ``target`` is `None`, returns `~astropy.coordinates.AltAz`
             frame. If ``target`` is not `None`, returns the ``target``
             transformed to the `~astropy.coordinates.AltAz` frame.
@@ -717,6 +720,7 @@ class Observer:
         >>> from astroplan import Observer
         >>> from astropy.time import Time
         >>> from astropy.coordinates import SkyCoord
+        >>> import astropy.units as u
         >>> apo = Observer.at_site("APO")
         >>> time = Time('2001-02-03 04:05:06')
         >>> target = SkyCoord(0*u.deg, 0*u.deg)
@@ -777,7 +781,7 @@ class Observer:
         target : `~astroplan.FixedTarget` or `~astropy.coordinates.SkyCoord` or list
             Target celestial object(s).
 
-        grid_times_targets: bool
+        grid_times_targets : bool
             If True, the target object will have extra dimensions packed onto
             the end, so that calculations with M targets and N times will
             return an (M, N) shaped result. Otherwise, we rely on broadcasting
@@ -835,14 +839,12 @@ class Observer:
     def _horiz_cross(self, t, alt, rise_set, horizon=0*u.degree,
                      prev_next='next'):
         """
-        Find time ``t`` when values in array ``a`` go from
-        negative to positive or positive to negative (exclude endpoints)
+        Find times in ``t`` when altitudes in ``alt`` cross ``horizon``
+        (rising or setting, excluding endpoints).
 
         If the grid contains more than one crossing (possible since the
         grid can span slightly more than one sidereal day), the first one is
         used when ``prev_next='next'`` and the last one otherwise.
-
-        ``return_limits`` will return nearest times to zero-crossing.
 
         Parameters
         ----------
@@ -855,7 +857,7 @@ class Observer:
             ndim = 2 and targets/times in last axis
         rise_set : {"rising",  "setting"}
             Calculate either rising or setting across the horizon
-        horizon : float
+        horizon : `~astropy.units.Quantity`
             Number of degrees above/below actual horizon to use
             for calculating rise/set times (i.e.,
             -6 deg horizon = civil twilight, etc.)
@@ -866,10 +868,12 @@ class Observer:
 
         Returns
         -------
-        Returns the lower and upper limits on the time and altitudes
-        of the horizon crossing. The altitude limits have shape (M, ...) and the
-        time limits have shape (...). These arrays aresuitable for interpolation
-        to find the horizon crossing time.
+        alt_lims1, alt_lims2 : `~astropy.units.Quantity`
+            Altitudes immediately before and after the horizon crossing.
+        jd_lims1, jd_lims2 : `~numpy.ndarray`
+            UTC Julian dates immediately before and after the horizon crossing,
+            with the same shape as ``alt_lims1`` and ``alt_lims2``. These arrays
+            are suitable for interpolation to find the horizon crossing time.
         """
         # handle different cases by enforcing standard shapes on
         # the altitude grid
@@ -969,9 +973,9 @@ class Observer:
     def _two_point_interp(self, jd_before, jd_after,
                           alt_before, alt_after, horizon=0*u.deg):
         """
-        Do linear interpolation between two ``altitudes`` at
-        two ``times`` to determine the time where the altitude
-        goes through zero.
+        Do linear interpolation between two altitudes at
+        two times to determine the time where the altitude
+        crosses ``horizon``.
 
         Parameters
         ----------
@@ -989,7 +993,7 @@ class Observer:
 
         horizon : `~astropy.units.Quantity`
             Solve for the time when the altitude is equal to
-            reference_alt.
+            ``horizon``.
 
         Returns
         -------
@@ -1022,7 +1026,7 @@ class Observer:
         target : {`~astropy.coordinates.SkyCoord`, `FixedTarget`} or similar
             Target celestial object's coordinates.
 
-        grid_times_targets: bool
+        grid_times_targets : bool
             If True, the target object will have extra dimensions packed onto
             the end, so that calculations with M targets and N times will
             return an (M, N) shaped result. Otherwise, we rely on broadcasting
@@ -1030,7 +1034,7 @@ class Observer:
 
         Returns
         -------
-        alt : `~astropy.unit.Quantity`
+        alt : `~astropy.units.Quantity`
             Array of altitudes
         """
         LST, target = self._preprocess_inputs(LST, target, grid_times_targets)
@@ -1044,7 +1048,7 @@ class Observer:
     def _calc_riseset(self, time, target, prev_next, rise_set, horizon,
                       n_grid_points=150, grid_times_targets=False):
         """
-        Time at next rise/set of ``target``.
+        Time at next or previous rise/set of ``target``.
 
         Parameters
         ----------
@@ -1073,7 +1077,7 @@ class Observer:
             Number of altitudes to compute when searching for
             rise or set.
 
-        grid_times_targets: bool
+        grid_times_targets : bool
             If True, the target object will have extra dimensions packed onto
             the end, so that calculations with M targets and N times will
             return an (M, N) shaped result. Otherwise, we rely on broadcasting
@@ -1103,7 +1107,7 @@ class Observer:
     def _calc_transit(self, time, target, prev_next, antitransit=False,
                       n_grid_points=150, grid_times_targets=False):
         """
-        Time at next transit of the meridian of `target`.
+        Time at next or previous meridian transit/antitransit of ``target``.
 
         Parameters
         ----------
@@ -1118,17 +1122,17 @@ class Observer:
             at multiple times (if target moves, like the Sun)
 
         prev_next : str - either 'previous' or 'next'
-            Test next rise/set or previous rise/set
+            Test next transit/antitransit or previous transit/antitransit
 
         antitransit : bool
-            Toggle compute antitransit (below horizon, equivalent to midnight
-            for the Sun)
+            Toggle compute antitransit (lower culmination, equivalent to
+            midnight for the Sun)
 
         n_grid_points : int (optional)
             Number of altitudes to compute when searching for
-            rise or set.
+            transit or antitransit.
 
-        grid_times_targets: bool
+        grid_times_targets : bool
             If True, the target object will have extra dimensions packed onto
             the end, so that calculations with M targets and N times will
             return an (M, N) shaped result. Otherwise, we rely on broadcasting
@@ -1264,15 +1268,15 @@ class Observer:
             Target celestial object(s)
 
         which : {'next', 'previous', 'nearest'}
-            Choose which sunrise relative to the present ``time`` would you
-            like to calculate
+            Choose which rise time relative to the present ``time`` you would
+            like to calculate.
 
         horizon : `~astropy.units.Quantity` (optional), default = zero degrees
             Degrees above/below actual horizon to use
             for calculating rise/set times (i.e.,
             -6 deg horizon = civil twilight, etc.)
 
-        grid_times_targets: bool
+        grid_times_targets : bool
             If True, the target object will have extra dimensions packed
             onto the end, so that calculations with M targets and N times
             will return an (M, N) shaped result. Otherwise, we rely on
@@ -1330,15 +1334,15 @@ class Observer:
             Target celestial object(s)
 
         which : {'next', 'previous', 'nearest'}
-            Choose which sunset relative to the present ``time`` would you
-            like to calculate
+            Choose which set time relative to the present ``time`` you would
+            like to calculate.
 
         horizon : `~astropy.units.Quantity` (optional), default = zero degrees
             Degrees above/below actual horizon to use
             for calculating rise/set times (i.e.,
             -6 deg horizon = civil twilight, etc.)
 
-        grid_times_targets: bool
+        grid_times_targets : bool
             If True, the target object will have extra dimensions packed
             onto the end, so that calculations with M targets and N times
             will return an (M, N) shaped result. Otherwise, we rely on
@@ -1395,19 +1399,19 @@ class Observer:
             Target celestial object(s)
 
         which : {'next', 'previous', 'nearest'}
-            Choose which sunrise relative to the present ``time`` would you
-            like to calculate
+            Choose which meridian transit relative to the present ``time`` you
+            would like to calculate.
 
-        grid_times_targets: bool
+        grid_times_targets : bool
             If True, the target object will have extra dimensions packed
             onto the end, so that calculations with M targets and N times
             will return an (M, N) shaped result. Otherwise, we rely on
             broadcasting the shapes together using standard numpy rules.
 
         n_grid_points : int (optional)
-            The number of grid points on which to search for the horizon
-            crossings of the target over a 24 hour period, default is 150 which
-            yields rise time precisions better than one minute.
+            The number of grid points on which to search for the meridian
+            transits of the target over a 24 hour period, default is 150 which
+            yields transit time precisions better than one minute.
 
         Returns
         -------
@@ -1455,8 +1459,8 @@ class Observer:
             Target celestial object(s)
 
         which : {'next', 'previous', 'nearest'}
-            Choose which sunrise relative to the present ``time`` would you
-            like to calculate
+            Choose which meridian antitransit relative to the present ``time``
+            you would like to calculate.
 
         grid_times_targets : bool
             If True, the target object will have extra dimensions packed onto the end,
@@ -1465,9 +1469,9 @@ class Observer:
             using standard numpy rules.
 
         n_grid_points : int (optional)
-            The number of grid points on which to search for the horizon
-            crossings of the target over a 24 hour period, default is 150 which
-            yields rise time precisions better than one minute.
+            The number of grid points on which to search for the meridian
+            antitransits of the target over a 24 hour period, default is 150
+            which yields antitransit time precisions better than one minute.
 
         Returns
         -------
@@ -1514,7 +1518,7 @@ class Observer:
             object)
 
         which : {'next', 'previous', 'nearest'}
-            Choose which sunrise relative to the present ``time`` would you
+            Choose which sunrise relative to the present ``time`` you would
             like to calculate.
 
         horizon : `~astropy.units.Quantity` (optional), default = zero degrees
@@ -1554,7 +1558,7 @@ class Observer:
 
         Compute time of the next/previous/nearest sunset, where
         sunset is defined as when the Sun transitions from altitudes
-        below ``horizon`` to above ``horizon``.
+        above ``horizon`` to below ``horizon``.
 
         Parameters
         ----------
@@ -1565,8 +1569,8 @@ class Observer:
             object)
 
         which : {'next', 'previous', 'nearest'}
-            Choose which sunset relative to the present ``time`` would you
-            like to calculate
+            Choose which sunset relative to the present ``time`` you would
+            like to calculate.
 
         horizon : `~astropy.units.Quantity` (optional), default = zero degrees
             Degrees above/below actual horizon to use
@@ -1611,12 +1615,12 @@ class Observer:
             object)
 
         which : {'next', 'previous', 'nearest'}
-            Choose which noon relative to the present ``time`` would you
-            like to calculate
+            Choose which noon relative to the present ``time`` you would
+            like to calculate.
 
         n_grid_points : int (optional)
-            The number of grid points on which to search for the horizon
-            crossings of the target over a 24 hour period, default is 150 which
+            The number of grid points on which to search for the meridian
+            transit of the Sun over a 24 hour period, default is 150 which
             yields noon time precisions better than one minute.
 
         Returns
@@ -1640,12 +1644,12 @@ class Observer:
             object)
 
         which : {'next', 'previous', 'nearest'}
-            Choose which noon relative to the present ``time`` would you
-            like to calculate
+            Choose which midnight relative to the present ``time`` you would
+            like to calculate.
 
         n_grid_points : int (optional)
-            The number of grid points on which to search for the horizon
-            crossings of the target over a 24 hour period, default is 150 which
+            The number of grid points on which to search for the meridian
+            antitransit of the Sun over a 24 hour period, default is 150 which
             yields midnight time precisions better than one minute.
 
         Returns
@@ -1671,7 +1675,7 @@ class Observer:
             object)
 
         which : {'next', 'previous', 'nearest'}
-            Choose which twilight relative to the present ``time`` would you
+            Choose which twilight relative to the present ``time`` you would
             like to calculate. Default is nearest.
 
         n_grid_points : int (optional)
@@ -1700,7 +1704,7 @@ class Observer:
             object)
 
         which : {'next', 'previous', 'nearest'}
-            Choose which twilight relative to the present ``time`` would you
+            Choose which twilight relative to the present ``time`` you would
             like to calculate. Default is nearest.
 
         n_grid_points : int (optional)
@@ -1729,7 +1733,7 @@ class Observer:
             object)
 
         which : {'next', 'previous', 'nearest'}
-            Choose which twilight relative to the present ``time`` would you
+            Choose which twilight relative to the present ``time`` you would
             like to calculate. Default is nearest.
 
         n_grid_points : int (optional)
@@ -1758,7 +1762,7 @@ class Observer:
             object)
 
         which : {'next', 'previous', 'nearest'}
-            Choose which twilight relative to the present ``time`` would you
+            Choose which twilight relative to the present ``time`` you would
             like to calculate
 
         n_grid_points : int (optional)
@@ -1787,7 +1791,7 @@ class Observer:
             object)
 
         which : {'next', 'previous', 'nearest'}
-            Choose which twilight relative to the present ``time`` would you
+            Choose which twilight relative to the present ``time`` you would
             like to calculate. Default is nearest.
 
         n_grid_points : int (optional)
@@ -1816,7 +1820,7 @@ class Observer:
             object)
 
         which : {'next', 'previous', 'nearest'}
-            Choose which twilight relative to the present ``time`` would you
+            Choose which twilight relative to the present ``time`` you would
             like to calculate. Default is nearest.
 
         n_grid_points : int (optional)
@@ -1827,7 +1831,7 @@ class Observer:
         Returns
         -------
         `~astropy.time.Time`
-            Time of sunset
+            Time of twilight
         """
         return self.sun_rise_time(time, which, horizon=-6*u.degree,
                                   n_grid_points=n_grid_points)
@@ -1851,7 +1855,7 @@ class Observer:
             object)
 
         which : {'next', 'previous', 'nearest'}
-            Choose which moon rise relative to the present ``time`` would you
+            Choose which moon rise relative to the present ``time`` you would
             like to calculate.
 
         horizon : `~astropy.units.Quantity` (optional), default = zero degrees
@@ -1873,7 +1877,7 @@ class Observer:
 
         Compute time of the next/previous/nearest moon set, where
         moon set is defined as the time when the moon transitions from
-        altitudes below ``horizon`` to above ``horizon``.
+        altitudes above ``horizon`` to below ``horizon``.
 
         Parameters
         ----------
@@ -1884,12 +1888,12 @@ class Observer:
             object)
 
         which : {'next', 'previous', 'nearest'}
-            Choose which moon set relative to the present ``time`` would you
+            Choose which moon set relative to the present ``time`` you would
             like to calculate.
 
         horizon : `~astropy.units.Quantity` (optional), default = zero degrees
             Degrees above/below actual horizon to use
-            for calculating set/set times (i.e.,
+            for calculating rise/set times (i.e.,
             -6 deg horizon = civil twilight, etc.)
 
         n_grid_points : int (optional)
@@ -1952,7 +1956,7 @@ class Observer:
 
         Returns
         -------
-        moon_phase_angle : float
+        moon_phase_angle : `~astropy.units.Quantity`
             Orbital phase angle of the moon where pi corresponds to new moon,
             zero corresponds to full moon.
 
@@ -2029,12 +2033,6 @@ class Observer:
             `~astropy.time.Time` will accept (including a `~astropy.time.Time`
             object).
 
-        ephemeris : str, optional
-            Ephemeris to use.  If not given, use the one set with
-            ``astropy.coordinates.solar_system_ephemeris.set`` (which is
-            set to 'builtin' by default).
-
-
         Returns
         -------
         altaz : `~astropy.coordinates.SkyCoord`
@@ -2069,9 +2067,9 @@ class Observer:
             -6 deg horizon = civil twilight, etc.)
 
         return_altaz : bool (optional)
-            Also return the '~astropy.coordinates.AltAz' coordinate.
+            Also return the `~astropy.coordinates.AltAz` coordinate.
 
-        grid_times_targets: bool
+        grid_times_targets : bool
             If True, the target object will have extra dimensions packed
             onto the end, so that calculations with M targets and N times
             will return an (M, N) shaped result. Otherwise, we rely on
@@ -2081,6 +2079,9 @@ class Observer:
         -------
         observable : boolean or np.ndarray(bool)
             True if ``target`` is above ``horizon`` at ``time``, else False.
+        altaz : `~astropy.coordinates.SkyCoord`, optional
+            The target's alt/az coordinate(s), returned only if
+            ``return_altaz`` is `True`.
 
         Examples
         --------
@@ -2209,7 +2210,7 @@ class Observer:
         target : `~astropy.coordinates.SkyCoord`, `~astroplan.FixedTarget`, or list
             Target celestial object(s)
 
-        grid_times_targets: bool
+        grid_times_targets : bool
             If True, the target object will have extra dimensions packed
             onto the end, so that calculations with M targets and N times
             will return an (M, N) shaped result. Otherwise, we rely on
@@ -2217,7 +2218,7 @@ class Observer:
 
         Returns
         -------
-        hour_angle : `~astropy.coordinates.Angle`
+        hour_angle : `~astropy.coordinates.Longitude`
             The hour angle(s) of the target(s) at ``time``
 
         Notes
@@ -2232,12 +2233,13 @@ class Observer:
     @u.quantity_input(horizon=u.degree)
     def tonight(self, time=None, horizon=0 * u.degree, obswl=None):
         """
-        Return a time range corresponding to the nearest night
+        Return a time range corresponding to the current or next night.
 
-        This will return a range of `~astropy.time.Time` corresponding to the
-        beginning and ending of the night. If in the middle of a given night,
-        return times from `~astropy.time.Time.now` until the nearest
-        `~astroplan.Observer.sun_rise_time`
+        This will return a tuple of `~astropy.time.Time` objects corresponding
+        to the beginning and ending of the night. If ``time`` (or
+        `~astropy.time.Time.now` when ``time`` is `None`) is in the middle of a
+        night, returns times from ``time`` until the next
+        `~astroplan.Observer.sun_rise_time`.
 
         Parameters
         ----------
@@ -2254,8 +2256,8 @@ class Observer:
 
         Returns
         -------
-        times : `~astropy.time.Time`
-            A tuple of times corresponding to the start and end of current night
+        times : tuple of `~astropy.time.Time`
+            A tuple of times corresponding to the start and end of the night.
         """
         if time is None:
             current_time = Time.now()

@@ -289,7 +289,7 @@ def plot_airmass(targets, observer, time, ax=None, style_kwargs=None,
 
     time : `~astropy.time.Time`
         If scalar (e.g., ``Time('2000-1-1')``), will result in plotting target
-        airmasses once an hour over a 24-hour window.
+        airmasses at 100 evenly spaced points over a 24-hour window.
         If non-scalar (e.g., ``Time(['2000-1-1'])``, ``[Time('2000-1-1')]``,
         ``Time(['2000-1-1', '2000-1-2'])``),
         will result in plotting data at the exact times specified.
@@ -307,7 +307,7 @@ def plot_airmass(targets, observer, time, ax=None, style_kwargs=None,
     style_sheet : dict or `None` (optional)
         matplotlib style sheet to use. To see available style sheets in
         astroplan, print *astroplan.plots.available_style_sheets*. Defaults
-        to the light theme.
+        to `None` (uses the current matplotlib style).
 
     brightness_shading : bool
         Shade background of plot to scale roughly with sky brightness. Dark
@@ -350,9 +350,9 @@ def plot_airmass(targets, observer, time, ax=None, style_kwargs=None,
 
     Notes
     -----
-    y-axis is inverted and shows airmasses between 1.0 and 3.0 by default.
-    If user wishes to change these, use ``ax.<set attribute>`` before drawing
-    or saving plot:
+    The y-axis is inverted and shows airmasses between 1.0 and 3.0 by default.
+    To change these, pass ``min_airmass``/``max_airmass`` or use
+    ``ax.<set attribute>`` before drawing or saving the plot.
 
     """
     # Import matplotlib, set style sheet

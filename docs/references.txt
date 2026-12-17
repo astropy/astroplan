@@ -2,6 +2,6 @@
 .. _PyEphem: http://rhodesmill.org/pyephem/
 .. _Numpy: http://www.numpy.org
 .. _Matplotlib: http://www.matplotlib.org
-.. _pytest-mpl: https://pypi.python.org/pypi/pytest-mpl
+.. _pytest-mpl: https://pypi.org/project/pytest-mpl/
 .. _astroquery: https://astroquery.readthedocs.io
 .. _pytest-astropy: https://github.com/astropy/pytest-astropy

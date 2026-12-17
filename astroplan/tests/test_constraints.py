@@ -643,6 +643,19 @@ def test_time_constraint_windows():
         TimeConstraint(starts[0], ends[0])(observer, None, times=times))
 
 
+def test_time_constraint_open_limits():
+    # TAI lets us test historical and future dates without UTC leap seconds.
+    times = Time(['1900-01-01', '2000-01-01', '2200-01-01'], scale='tai')
+    observer = Observer(location=EarthLocation.from_geodetic(0*u.deg, 0*u.deg))
+    for limit in (times[1], times[1:2]):
+        before = TimeConstraint(max=limit)
+        after = TimeConstraint(min=limit)
+        assert before(observer, None, times=times[0]) is np.bool_(True)
+        assert after(observer, None, times=times[2]) is np.bool_(True)
+        np.testing.assert_array_equal(before(observer, None, times=times[::2]), [True, False])
+        np.testing.assert_array_equal(after(observer, None, times=times[::2]), [False, True])
+
+
 def test_time_constraint_windows_invalid():
     starts = Time(['2020-04-10 02:00', '2020-04-11 02:00'])
     ends = Time(['2020-04-10 07:00', '2020-04-11 07:00', '2020-04-12 07:00'])

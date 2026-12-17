@@ -9,7 +9,7 @@ Installation
 Requirements
 ============
 
-**astroplan** works on Linux, Mac OS X, and Windows.
+**astroplan** works on Linux, macOS, and Windows.
 It requires Python 3.12+ as well as numpy, astropy, and tzdata.
 Additional features are available when you install `Matplotlib`_
 and `astroquery`_.
@@ -39,17 +39,19 @@ Testing
 =======
 
 If you want to check that all the tests are running correctly with your Python
-configuration, run the following from the command line::
+configuration, run the following from the top-level directory of a copy of the
+`source code <https://github.com/astropy/astroplan>`__::
 
-    tox -e test
+    pip install -e ".[test]"
+    pytest astroplan docs
 
 If there are no errors, you are good to go!
 
 .. note::
-	If you want to run the tests that access the internet, you'll need to
-	replace the last line above with ``tox -e test -- --remote-data`` and
-	have an active connection to the internet.  Also, if you want the tests
-	that check plotting to work, you need `Matplotlib`_ and `pytest-mpl`_.
+    If you want to run the tests that access the internet, run
+    ``pytest astroplan docs --remote-data=any`` with an active internet
+    connection.  Also, if you want the tests that check plotting to work,
+    you need `Matplotlib`_ and `pytest-mpl`_.
 
 More
 ====
