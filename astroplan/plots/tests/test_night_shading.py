@@ -9,7 +9,8 @@ from astropy.coordinates import SkyCoord
 from astropy.time import Time
 
 from astroplan import FixedTarget, Observer, Schedule
-from astroplan.plots import plot_airmass, plot_altitude, plot_schedule_airmass
+from astroplan.plots import (plot_airmass, plot_altitude, plot_schedule_airmass,
+                             plot_schedule_altitude)
 from astroplan.plots.time_dependent import _shade_nights
 
 plt = pytest.importorskip("matplotlib.pyplot")
@@ -108,18 +109,22 @@ def test_night_shading_boundaries(date):
     plt.close(fig)
 
 
-def test_empty_schedule_night_shading():
+@pytest.mark.parametrize("plot_function, ylabel, ylim", [
+    (plot_schedule_airmass, "Airmass", [3.0, 1.0]),
+    (plot_schedule_altitude, "Altitude", [0, 90]),
+])
+def test_empty_schedule_night_shading(plot_function, ylabel, ylim):
     schedule = Schedule(Time("2020-12-19"), Time("2020-12-22"))
     schedule.observer = _observer(35)
     fig, ax = plt.subplots()
     plt.sca(ax)
 
-    plot_schedule_airmass(schedule, show_night=True)
+    plot_function(schedule, show_night=True)
 
     assert ax.patches
-    assert ax.get_ylabel() == "Airmass"
+    assert ax.get_ylabel() == ylabel
     assert ax.get_xlabel() == "Time from 2020-12-19 [UTC]"
-    np.testing.assert_allclose(ax.get_ylim(), [3.0, 1.0])
+    np.testing.assert_allclose(ax.get_ylim(), ylim)
     np.testing.assert_allclose(
         ax.get_xlim(),
         [schedule.start_time.plot_date, schedule.end_time.plot_date],

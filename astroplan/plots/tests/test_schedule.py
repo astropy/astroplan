@@ -7,7 +7,7 @@ from astropy.coordinates import SkyCoord
 from astropy.time import Time
 
 from astroplan import FixedTarget, Observer, ObservingBlock, Schedule, TransitionBlock
-from astroplan.plots import plot_schedule_airmass
+from astroplan.plots import plot_schedule_airmass, plot_schedule_altitude
 
 plt = pytest.importorskip("matplotlib.pyplot")
 
@@ -31,18 +31,22 @@ def schedule():
     return schedule
 
 
+PLOT_FUNCTIONS = [plot_schedule_airmass, plot_schedule_altitude]
+
+
+@pytest.mark.parametrize("plot_function", PLOT_FUNCTIONS)
 @pytest.mark.parametrize("kwargs, cmap", [
     ({}, 'cool'),
     ({'cmap': 'viridis'}, 'viridis'),
     ({'cmap': plt.get_cmap('plasma')}, 'plasma'),
 ])
-def test_schedule_airmass_colors(kwargs, cmap, schedule):
+def test_schedule_colors(plot_function, kwargs, cmap, schedule):
     """
     Colors span the whole colormap in order of priority, and each block has
-    the color of its target's airmass curve (#616).
+    the color of its target's curve (#616).
     """
     fig, ax = plt.subplots()
-    assert plot_schedule_airmass(schedule, **kwargs) is ax
+    assert plot_function(schedule, **kwargs) is ax
 
     colors = dict(zip('ABCD', plt.get_cmap(cmap)(np.linspace(0, 1, 4))))
     curves = [line for line in ax.lines if line.get_label() in colors]
@@ -58,10 +62,11 @@ def test_schedule_airmass_colors(kwargs, cmap, schedule):
     plt.close(fig)
 
 
-def test_schedule_airmass_same_name_targets():
+@pytest.mark.parametrize("plot_function", PLOT_FUNCTIONS)
+def test_schedule_same_name_targets(plot_function):
     """
     Distinct target objects with the same name (or unnamed) still match each
-    block's shaded span to its own airmass curve.
+    block's shaded span to its own curve.
     """
     start = Time("2020-01-01 00:00")
     schedule = Schedule(start, start + 3*u.hour)
@@ -72,7 +77,7 @@ def test_schedule_airmass_same_name_targets():
     schedule.insert_slot(start + 1*u.hour, ObservingBlock(t2, 30*u.minute, 2))
 
     fig, ax = plt.subplots()
-    plot_schedule_airmass(schedule)
+    plot_function(schedule)
 
     expected = plt.get_cmap('cool')(np.linspace(0, 1, 2))
     curves = [line for line in ax.lines if line.get_label() != 'Transitions']
@@ -81,4 +86,26 @@ def test_schedule_airmass_same_name_targets():
     for curve, patch, color in zip(curves, ax.patches, expected):
         np.testing.assert_allclose(curve.get_color(), color)
         np.testing.assert_allclose(patch.get_facecolor()[:3], color[:3])
+    plt.close(fig)
+
+
+def test_schedule_altitude_curves(schedule):
+    """
+    ``plot_schedule_altitude`` shows the altitudes of the targets.
+    """
+    fig, ax = plt.subplots()
+    plot_schedule_altitude(schedule)
+
+    assert ax.get_ylabel() == 'Altitude'
+    np.testing.assert_allclose(ax.get_ylim(), [0, 90])
+    targets = {block.target.name: block.target for block in schedule.observing_blocks}
+    curves = {line.get_label(): line for line in ax.lines if line.get_label() in targets}
+    assert set(curves) == set('ABCD')
+    for name, line in curves.items():
+        times = Time(line.get_xdata(), format='plot_date')
+        altitude = schedule.observer.altaz(times, targets[name]).alt.to_value(u.deg)
+        visible = altitude > 0
+        assert visible.any()
+        np.testing.assert_allclose(u.Quantity(np.ma.getdata(line.get_ydata())).value[visible],
+                                   altitude[visible], atol=1e-3)
     plt.close(fig)

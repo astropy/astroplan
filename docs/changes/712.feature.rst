@@ -1,0 +1,2 @@
+Add ``EclipsingSystem.next_eclipse``, which returns a table of the next primary
+and secondary eclipses in order of time.

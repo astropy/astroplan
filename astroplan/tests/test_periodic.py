@@ -1,5 +1,6 @@
 import astropy.units as u
 import numpy as np
+import pytest
 from astropy.time import Time
 from numpy.testing import assert_allclose
 
@@ -172,3 +173,41 @@ def test_next_eclipse_times_array_input():
     # Scalar input keeps its shape
     assert es.next_primary_eclipse_time(epoch).shape == (1,)
     assert es.next_secondary_ingress_egress_time(epoch, n_eclipses=3).shape == (3, 2)
+
+
+def test_next_eclipse_table():
+    """
+    ``next_eclipse`` merges primary and secondary eclipses in order of time.
+    """
+    epoch = Time('2016-01-01 00:00')
+    es = EclipsingSystem(primary_eclipse_time=epoch, orbital_period=10*u.day,
+                         duration=2*u.hour)
+
+    eclipses = es.next_eclipse(epoch + 1*u.day, n_eclipses=3)
+    assert eclipses.colnames == ['time', 'eclipse']
+    assert list(eclipses['eclipse']) == ['secondary', 'primary', 'secondary']
+    assert_allclose((eclipses['time'] - epoch).to_value(u.day), [5, 10, 15])
+
+    eclipses = es.next_eclipse(epoch + 6*u.day)
+    assert list(eclipses['eclipse']) == ['primary']
+    assert_allclose((eclipses['time'] - epoch).to_value(u.day), [10])
+
+    with pytest.raises(ValueError, match='scalar'):
+        es.next_eclipse(epoch + [1, 6]*u.day)
+
+
+def test_next_eclipse_eccentric():
+    """
+    The times match those of the separate methods for an eccentric orbit.
+    """
+    epoch = Time('2016-01-01 00:00')
+    es = EclipsingSystem(primary_eclipse_time=epoch, orbital_period=10*u.day,
+                         duration=2*u.hour, eccentricity=0.3,
+                         argument_of_periapsis=0.5)
+    time = epoch + 3*u.day
+    eclipses = es.next_eclipse(time, n_eclipses=6)
+    assert np.all(np.diff(eclipses['time'].jd) > 0)
+    for kind, method in [('primary', es.next_primary_eclipse_time),
+                         ('secondary', es.next_secondary_eclipse_time)]:
+        selected = eclipses['time'][eclipses['eclipse'] == kind]
+        assert_allclose(selected.jd, method(time, n_eclipses=3).jd, rtol=0, atol=1e-9)

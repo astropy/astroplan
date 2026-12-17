@@ -26,7 +26,9 @@ from .utils import time_grid_from_range, _make_cache_key
 
 __all__ = ["AltitudeConstraint", "AirmassConstraint", "AtNightConstraint",
            "is_observable", "is_always_observable", "time_grid_from_range",
-           "GalacticLatitudeConstraint", "SunSeparationConstraint",
+           "GalacticLatitudeConstraint", "SunAltitudeConstraint",
+           "SunSeparationConstraint",
+           "MoonAltitudeConstraint",
            "MoonSeparationConstraint", "MoonIlluminationConstraint",
            "LocalTimeConstraint", "PrimaryEclipseConstraint",
            "SecondaryEclipseConstraint", "Constraint", "TimeConstraint",
@@ -393,47 +395,86 @@ class AirmassConstraint(AltitudeConstraint):
             return min_best_rescale(secz, mi, mx, less_than_min=0)
 
 
-class AtNightConstraint(Constraint):
+class _BodyAltitudeConstraint(Constraint):
     """
-    Constrain the Sun to be below ``max_solar_altitude``.
+    Base class for constraints on the altitude of a solar system body,
+    whatever the target.
     """
-    @u.quantity_input(max_solar_altitude=u.deg)
-    def __init__(self, max_solar_altitude=0*u.deg, force_pressure_zero=True):
+
+    def __init__(self, min=None, max=None, boolean_constraint=True):
+        min_altitude = -90*u.deg if min is None else min
+        max_altitude = 90*u.deg if max is None else max
+        if min_altitude > max_altitude:
+            raise ValueError("min must not be greater than max.")
+        if min_altitude == max_altitude and not boolean_constraint:
+            raise ValueError("min must be less than max for a float "
+                             "{}.".format(type(self).__name__))
+        self.min = min
+        self.max = max
+        self.boolean_constraint = boolean_constraint
+
+    @abstractmethod
+    def _get_body_altitudes(self, times, observer):
         """
-        Parameters
-        ----------
-        max_solar_altitude : `~astropy.units.Quantity`
-            The altitude of the sun below which it is considered to be "night"
-            (inclusive).
-        force_pressure_zero : bool (optional)
-            Force the pressure to zero for solar altitude calculations. This
-            avoids errors in the altitude of the Sun that can occur when the
-            Sun is below the horizon and the corrections for atmospheric
-            refraction return nonsense values.
+        Altitudes of the body at ``times``, with the same shape as ``times``.
         """
-        self.max_solar_altitude = max_solar_altitude
+        raise NotImplementedError
+
+    def compute_constraint(self, times, observer, targets):
+        altitude = self._get_body_altitudes(times, observer)
+        min_altitude = -90*u.deg if self.min is None else self.min
+        max_altitude = 90*u.deg if self.max is None else self.max
+        if self.boolean_constraint:
+            return (min_altitude <= altitude) & (altitude <= max_altitude)
+
+        # min_best_rescale needs an array, also for a scalar time
+        score = min_best_rescale(np.atleast_1d(altitude.to_value(u.deg)),
+                                 min_altitude.to_value(u.deg),
+                                 max_altitude.to_value(u.deg), less_than_min=0)
+        return score.reshape(altitude.shape)
+
+
+class SunAltitudeConstraint(_BodyAltitudeConstraint):
+    """
+    Constrain the altitude of the Sun, whatever the target.
+
+    To require that it is night, `~astroplan.AtNightConstraint` is more
+    convenient.
+
+    Parameters
+    ----------
+    min : `~astropy.units.Quantity` or `None`
+        Minimum altitude of the Sun (inclusive). `None` indicates no limit.
+    max : `~astropy.units.Quantity` or `None`
+        Maximum altitude of the Sun (inclusive). `None` indicates no limit.
+    boolean_constraint : bool
+        If True, the constraint is treated as a boolean (True for within the
+        limits and False for outside).  If False, the constraint returns a
+        float on [0, 1], where 1 is the min altitude and 0 is the max, so
+        that a lower Sun is better. Limits that are `None` are taken to be
+        -90 and 90 degrees.
+    force_pressure_zero : bool
+        Force the pressure to zero for solar altitude calculations. This
+        avoids errors in the altitude of the Sun that can occur when the
+        Sun is below the horizon and the corrections for atmospheric
+        refraction return nonsense values.
+
+    Examples
+    --------
+    To create a constraint that requires the Sun to be above the horizon::
+
+        SunAltitudeConstraint(min=0*u.deg)
+
+    or between nautical and civil twilight, e.g. to take sky flats::
+
+        SunAltitudeConstraint(min=-12*u.deg, max=-6*u.deg)
+    """
+
+    @u.quantity_input(min=u.deg, max=u.deg)
+    def __init__(self, min=None, max=None, boolean_constraint=True,
+                 force_pressure_zero=True):
+        super().__init__(min=min, max=max, boolean_constraint=boolean_constraint)
         self.force_pressure_zero = force_pressure_zero
-
-    @classmethod
-    def twilight_civil(cls, **kwargs):
-        """
-        Consider nighttime as time between civil twilights (-6 degrees).
-        """
-        return cls(max_solar_altitude=-6*u.deg, **kwargs)
-
-    @classmethod
-    def twilight_nautical(cls, **kwargs):
-        """
-        Consider nighttime as time between nautical twilights (-12 degrees).
-        """
-        return cls(max_solar_altitude=-12*u.deg, **kwargs)
-
-    @classmethod
-    def twilight_astronomical(cls, **kwargs):
-        """
-        Consider nighttime as time between astronomical twilights (-18 degrees).
-        """
-        return cls(max_solar_altitude=-18*u.deg, **kwargs)
 
     def _get_solar_altitudes(self, times, observer, targets):
         if not hasattr(observer, '_altaz_cache'):
@@ -462,10 +503,62 @@ class AtNightConstraint(Constraint):
 
         return altitude
 
-    def compute_constraint(self, times, observer, targets):
-        solar_altitude = self._get_solar_altitudes(times, observer, targets)
-        mask = solar_altitude <= self.max_solar_altitude
-        return mask
+    def _get_body_altitudes(self, times, observer):
+        return self._get_solar_altitudes(times, observer, None)
+
+
+class AtNightConstraint(SunAltitudeConstraint):
+    """
+    Constrain the Sun to be below ``max_solar_altitude``.
+    """
+    @u.quantity_input(max_solar_altitude=u.deg)
+    def __init__(self, max_solar_altitude=0*u.deg, force_pressure_zero=True):
+        """
+        Parameters
+        ----------
+        max_solar_altitude : `~astropy.units.Quantity`
+            The altitude of the sun below which it is considered to be "night"
+            (inclusive).
+        force_pressure_zero : bool (optional)
+            Force the pressure to zero for solar altitude calculations. This
+            avoids errors in the altitude of the Sun that can occur when the
+            Sun is below the horizon and the corrections for atmospheric
+            refraction return nonsense values.
+        """
+        super().__init__(max=max_solar_altitude,
+                         force_pressure_zero=force_pressure_zero)
+
+    @property
+    def max_solar_altitude(self):
+        """
+        The altitude of the Sun below which it is considered to be "night".
+        """
+        return self.max
+
+    @max_solar_altitude.setter
+    def max_solar_altitude(self, value):
+        self.max = value
+
+    @classmethod
+    def twilight_civil(cls, **kwargs):
+        """
+        Consider nighttime as time between civil twilights (-6 degrees).
+        """
+        return cls(max_solar_altitude=-6*u.deg, **kwargs)
+
+    @classmethod
+    def twilight_nautical(cls, **kwargs):
+        """
+        Consider nighttime as time between nautical twilights (-12 degrees).
+        """
+        return cls(max_solar_altitude=-12*u.deg, **kwargs)
+
+    @classmethod
+    def twilight_astronomical(cls, **kwargs):
+        """
+        Consider nighttime as time between astronomical twilights (-18 degrees).
+        """
+        return cls(max_solar_altitude=-18*u.deg, **kwargs)
 
 
 class GalacticLatitudeConstraint(Constraint):
@@ -545,9 +638,56 @@ class SunSeparationConstraint(Constraint):
         return mask
 
 
+class MoonAltitudeConstraint(_BodyAltitudeConstraint):
+    """
+    Constrain the altitude of the Earth's moon, whatever the target.
+
+    Parameters
+    ----------
+    min : `~astropy.units.Quantity` or `None`
+        Minimum altitude of the Moon (inclusive). `None` indicates no limit.
+    max : `~astropy.units.Quantity` or `None`
+        Maximum altitude of the Moon (inclusive). `None` indicates no limit.
+    boolean_constraint : bool
+        If True, the constraint is treated as a boolean (True for within the
+        limits and False for outside).  If False, the constraint returns a
+        float on [0, 1], where 1 is the min altitude and 0 is the max, so
+        that a lower Moon is better. Limits that are `None` are taken to be
+        -90 and 90 degrees.
+    ephemeris : str, optional
+        Ephemeris to use.  If not given, use the one set with
+        `~astropy.coordinates.solar_system_ephemeris` (which is
+        set to 'builtin' by default).
+
+    Examples
+    --------
+    To create a constraint that requires the Moon to be at least 20 degrees
+    above the horizon, e.g. to observe a lunar occultation::
+
+        MoonAltitudeConstraint(min=20*u.deg)
+    """
+
+    @u.quantity_input(min=u.deg, max=u.deg)
+    def __init__(self, min=None, max=None, boolean_constraint=True, ephemeris=None):
+        super().__init__(min=min, max=max, boolean_constraint=boolean_constraint)
+        self.ephemeris = ephemeris
+
+    def _get_body_altitudes(self, times, observer):
+        return _get_moon_data(times, observer, ephemeris=self.ephemeris)['altaz'].alt
+
+
 class MoonSeparationConstraint(Constraint):
     """
     Constrain the distance between the Earth's moon and some targets.
+
+    The Moon is considered to be down when its altitude is below
+    ``moon_alt_limit``. The result then depends on whether a maximum
+    separation is required:
+
+    * If only ``min`` is given, the constraint is satisfied whenever the Moon
+      is down, whatever its separation from the target.
+    * If ``max`` is given, with or without ``min``, the constraint is never
+      satisfied while the Moon is down.
 
     Parameters
     ----------
@@ -556,17 +696,23 @@ class MoonSeparationConstraint(Constraint):
         `None` indicates no limit.
     max : `~astropy.units.Quantity` or `None` (optional)
         Maximum acceptable separation between moon and target (inclusive).
-        `None` indicates no limit.
+        `None` indicates no limit. If given, the Moon must also be up.
     ephemeris : str, optional
         Ephemeris to use.  If not given, use the one set with
         ``astropy.coordinates.solar_system_ephemeris.set`` (which is
         set to 'builtin' by default).
+    moon_alt_limit : `~astropy.units.Quantity`, optional
+        Altitude of the center of the Moon below which the Moon is considered
+        to be down. Use ``-90*u.deg`` to constrain the separation wherever the
+        Moon is. Default is 0 degrees.
     """
 
-    def __init__(self, min=None, max=None, ephemeris=None):
+    @u.quantity_input(moon_alt_limit=u.deg)
+    def __init__(self, min=None, max=None, ephemeris=None, moon_alt_limit=0*u.deg):
         self.min = min
         self.max = max
         self.ephemeris = ephemeris
+        self.moon_alt_limit = moon_alt_limit
 
     def compute_constraint(self, times, observer, targets):
         moon = observer.get_body("moon", times, ephemeris=self.ephemeris)
@@ -578,13 +724,15 @@ class MoonSeparationConstraint(Constraint):
         targets = get_skycoord(targets, times=times, observer=observer)
         moon_separation = moon.separation(targets, origin_mismatch="ignore")
 
+        moon_up_mask = observer.altaz(times, moon).alt >= self.moon_alt_limit
+
         if self.min is None and self.max is not None:
-            mask = self.max >= moon_separation
+            mask = (self.max >= moon_separation) & moon_up_mask
         elif self.max is None and self.min is not None:
-            mask = self.min <= moon_separation
+            mask = (self.min <= moon_separation) | ~moon_up_mask
         elif self.min is not None and self.max is not None:
             mask = ((self.min <= moon_separation) &
-                    (moon_separation <= self.max))
+                    (moon_separation <= self.max)) & moon_up_mask
         else:
             raise ValueError("No max and/or min specified in "
                              "MoonSeparationConstraint.")

@@ -16,8 +16,8 @@ from astroplan.constraints import (
     is_observable, is_always_observable, observability_table,
     time_grid_from_range,
     GalacticLatitudeConstraint,
-    SunSeparationConstraint,
-    MoonSeparationConstraint, MoonIlluminationConstraint,
+    SunAltitudeConstraint, SunSeparationConstraint,
+    MoonAltitudeConstraint, MoonSeparationConstraint, MoonIlluminationConstraint,
     TimeConstraint, LocalTimeConstraint, months_observable,
     observable_interval, weeks_observable, days_observable,
     _current_year_time_range,
@@ -406,7 +406,8 @@ def test_meridian_separation():
 
 @pytest.mark.remote_data
 def test_moon_separation():
-    time = Time('2003-04-05 06:07:08')
+    # The Moon is up at this time
+    time = Time('2003-04-05 02:30:00')
     apo = Observer.at_site("APO")
     altaz_frame = apo.altaz(time)
     moon = get_body("moon", time, apo.location).transform_to(altaz_frame)
@@ -431,6 +432,57 @@ def test_moon_separation():
     is_constraint_met = constraint(apo, [one_deg_away, five_deg_away,
                                          twenty_deg_away], times=time)
     assert np.all(is_constraint_met == [False, True, True])
+
+
+def test_moon_separation_moon_down():
+    """
+    A minimum separation is satisfied while the Moon is down, and a maximum
+    separation is not.
+
+    Regression test for https://github.com/astropy/astroplan/issues/574
+    """
+    lco = site_observer('LCO')
+    # The Moon is up (alt ~ 74 deg) at the first time, and down (~ -25 deg)
+    # at the second
+    times = Time(["2015-08-28 03:30", "2015-08-28 12:00"])
+    moon = lco.get_body('moon', times)
+    near, far = [SkyCoord(moon.ra + offset, moon.dec).transform_to('icrs')
+                 for offset in (5*u.deg, 60*u.deg)]
+
+    def check(target, expected, **kwargs):
+        # One target position per time, so the separation is the same at both
+        result = MoonSeparationConstraint(**kwargs).compute_constraint(times, lco, target)
+        np.testing.assert_array_equal(result, expected)
+
+    check(near, [False, True], min=20*u.deg)
+    check(far, [True, True], min=20*u.deg)
+    check(near, [True, False], max=20*u.deg)
+    check(far, [False, False], max=20*u.deg)
+    check(near, [True, False], min=1*u.deg, max=20*u.deg)
+
+    # The limit below which the Moon counts as down can be changed, and
+    # -90 deg takes the separation into account wherever the Moon is
+    for limit in (-30*u.deg, -90*u.deg):
+        check(near, [False, False], min=20*u.deg, moon_alt_limit=limit)
+        check(near, [True, True], max=20*u.deg, moon_alt_limit=limit)
+    check(near, [True, True], min=20*u.deg, moon_alt_limit=80*u.deg)
+
+    with pytest.raises(u.UnitsError):
+        MoonSeparationConstraint(min=20*u.deg, moon_alt_limit=1*u.m)
+
+
+def test_moon_separation_moon_down_grid():
+    """
+    The Moon's altitude is applied along the time axis of a targets x times grid.
+    """
+    lco = site_observer('LCO')
+    times = Time(["2015-08-28 03:30", "2015-08-28 12:00", "2015-08-28 04:00"])
+    moon = lco.get_body('moon', times[0])
+    targets = [FixedTarget(SkyCoord(moon.ra + offset, moon.dec).transform_to('icrs'))
+               for offset in (0*u.deg, 90*u.deg)]
+    result = MoonSeparationConstraint(min=30*u.deg)(lco, targets, times=times,
+                                                    grid_times_targets=True)
+    np.testing.assert_array_equal(result, [[False, True, False], [True, True, True]])
 
 
 @pytest.mark.remote_data
@@ -823,7 +875,11 @@ constraint_tests = [
     AltitudeConstraint(),
     AirmassConstraint(2),
     AtNightConstraint(),
+    SunAltitudeConstraint(min=-12*u.deg, max=-6*u.deg),
+    SunAltitudeConstraint(boolean_constraint=False),
     SunSeparationConstraint(min=90*u.deg),
+    MoonAltitudeConstraint(min=20*u.deg),
+    MoonAltitudeConstraint(boolean_constraint=False),
     MoonSeparationConstraint(min=20*u.deg),
     MeridianSeparationConstraint(min=3*u.deg),
     HourAngleConstraint(),
@@ -1002,6 +1058,115 @@ def test_at_night_max_solar_altitude_units():
         AtNightConstraint(max_solar_altitude=-6)
     with pytest.raises(u.UnitsError):
         AtNightConstraint(max_solar_altitude=-6*u.m)
+
+
+def test_sun_altitude():
+    observer = site_observer('APO')
+    times = Time('2026-03-01 00:00') + np.linspace(0, 24, 49)*u.hour
+    altitude = observer.sun_altaz(times).alt
+
+    def check(expected, **kwargs):
+        result = SunAltitudeConstraint(**kwargs)(observer, None, times=times)
+        np.testing.assert_array_equal(result, expected)
+        assert result.any()
+
+    check(np.ones(len(times), bool))
+    check(altitude >= 0*u.deg, min=0*u.deg)
+    check(altitude <= -6*u.deg, max=-6*u.deg)
+    check((altitude >= -12*u.deg) & (altitude <= 10*u.deg),
+          min=-12*u.deg, max=10*u.deg)
+    # The limits may be in any angle unit
+    check(altitude >= 0.1*u.rad, min=0.1*u.rad)
+
+
+def test_sun_altitude_score():
+    """
+    The score goes from 1 at ``min`` to 0 at ``max``, and is 0 outside.
+    """
+    observer = site_observer('APO')
+    times = Time('2026-03-01 00:00') + np.linspace(0, 24, 49)*u.hour
+    altitude = observer.sun_altaz(times).alt.to_value(u.deg)
+    constraint = SunAltitudeConstraint(min=-18*u.deg, max=10*u.deg,
+                                       boolean_constraint=False)
+    expected = np.where((altitude >= -18) & (altitude <= 10),
+                        (10 - altitude) / 28, 0)
+    result = constraint(observer, None, times=times)
+    assert_allclose(result, expected)
+    assert np.ptp(result) > 0.5
+    # A scalar time gives a scalar score
+    assert_allclose(constraint.compute_constraint(times[0], observer, None), expected[0])
+
+
+def test_sun_altitude_invalid_limits():
+    with pytest.raises(ValueError, match='must not be greater'):
+        SunAltitudeConstraint(min=0*u.deg, max=-6*u.deg)
+    with pytest.raises(ValueError, match='must not be greater'):
+        SunAltitudeConstraint(min=95*u.deg)
+    with pytest.raises(ValueError, match='must not be greater'):
+        SunAltitudeConstraint(max=-95*u.deg)
+    with pytest.raises(ValueError, match='must be less'):
+        SunAltitudeConstraint(min=0*u.deg, max=0*u.deg, boolean_constraint=False)
+    with pytest.raises(ValueError, match='must be less'):
+        SunAltitudeConstraint(min=90*u.deg, boolean_constraint=False)
+    with pytest.raises(ValueError, match='must be less'):
+        SunAltitudeConstraint(max=-90*u.deg, boolean_constraint=False)
+    with pytest.raises(TypeError):
+        SunAltitudeConstraint(min=-6)
+    with pytest.raises(u.UnitsError):
+        SunAltitudeConstraint(max=1*u.m)
+
+
+def test_at_night_max_solar_altitude_can_be_changed():
+    observer = site_observer('APO')
+    times = Time('2026-03-01 00:00') + np.linspace(0, 24, 49)*u.hour
+    constraint = AtNightConstraint()
+    constraint.max_solar_altitude = -18*u.deg
+    expected = AtNightConstraint.twilight_astronomical()(observer, None, times=times)
+    np.testing.assert_array_equal(constraint(observer, None, times=times), expected)
+
+
+def test_moon_altitude():
+    observer = site_observer('LCO')
+    times = Time('2015-08-28 00:00') + np.linspace(0, 24, 49)*u.hour
+    altitude = observer.moon_altaz(times).alt
+
+    def check(expected, **kwargs):
+        result = MoonAltitudeConstraint(**kwargs)(observer, None, times=times)
+        np.testing.assert_array_equal(result, expected)
+        assert result.any()
+
+    check(np.ones(len(times), bool))
+    check(altitude >= 20*u.deg, min=20*u.deg)
+    check(altitude <= 0*u.deg, max=0*u.deg)
+    check((altitude >= 10*u.deg) & (altitude <= 30*u.deg),
+          min=10*u.deg, max=30*u.deg)
+
+    # The score goes from 1 at ``min`` to 0 at ``max``, and is 0 outside
+    constraint = MoonAltitudeConstraint(min=0*u.deg, max=60*u.deg,
+                                        boolean_constraint=False)
+    alt = altitude.to_value(u.deg)
+    expected = np.where((alt >= 0) & (alt <= 60), (60 - alt) / 60, 0)
+    assert_allclose(constraint(observer, None, times=times), expected, atol=1e-12)
+
+    with pytest.raises(ValueError, match='must not be greater'):
+        MoonAltitudeConstraint(min=30*u.deg, max=10*u.deg)
+
+
+def test_moon_altitude_uses_ephemeris(monkeypatch):
+    calls = []
+    original_moon_altaz = Observer.moon_altaz
+
+    def moon_altaz(self, time, ephemeris=None):
+        calls.append(ephemeris)
+        return original_moon_altaz(self, time)
+
+    monkeypatch.setattr(Observer, 'moon_altaz', moon_altaz)
+    monkeypatch.setattr(constraints_module, 'moon_illumination',
+                        lambda times, **kwargs: np.zeros(times.shape))
+    times = Time(['2015-08-28 00:00', '2015-08-28 06:00'])
+    MoonAltitudeConstraint(min=0*u.deg, ephemeris='de432s')(
+        site_observer('LCO'), None, times=times)
+    assert calls == ['de432s']
 
 
 def test_moon_illumination_uses_ephemeris(monkeypatch):

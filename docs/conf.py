@@ -40,6 +40,10 @@ exclude_patterns.append('psf_spec/*')  # noqa
 
 plot_formats = ['png', 'hires.png', 'pdf', 'svg']
 
+# Fit the saved images to everything that is drawn, including legends placed
+# outside of the axes, so that nothing is cropped
+plot_rcparams = {'savefig.bbox': 'tight'}
+
 # This is added to the end of RST files - a good place to put
 # substitutions to be used globally.
 rst_epilog = """
