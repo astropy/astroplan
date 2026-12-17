@@ -8,12 +8,12 @@
 Plotting with Astroplan
 ***********************
 
-`astroplan` currently has convenience functions for making three different types
-of plots: airmass vs time, parallactic angle vs time and sky charts. This
-plotting functionality in `astroplan` requires `Matplotlib`_ (although non-
-plotting functionality will work even without `Matplotlib`_ ).  The use of
-additional plotting packages (like `Seaborn
-<https://seaborn.pydata.org/>`_) is not explicitly prevented,
+`astroplan` provides convenience functions for making several types of plots:
+time-dependent plots (airmass, altitude, parallactic angle, and observing
+schedules), sky charts, and finder charts. This plotting functionality in
+`astroplan` requires `Matplotlib`_ (although non-plotting functionality will
+work even without `Matplotlib`_).  The use of additional plotting packages
+(like `Seaborn <https://seaborn.pydata.org/>`_) is not explicitly prevented,
 but may or may not actually work.
 
 All `astroplan` plots return a `~matplotlib.axes.Axes` object (which by
@@ -61,7 +61,7 @@ Parallactic angle vs time plots are made the following way:
 
 .. code-block:: python
 
-    >>> from astroplan.plots import plot_airmass
+    >>> from astroplan.plots import plot_parallactic
 
     >>> plot_parallactic(target, observer, time)
 
@@ -129,15 +129,9 @@ time and issue the plotting command.
     plt.tight_layout()
     plt.show()
 
-As you can see, the 24-hour plot is centered on the *time* input.  You can also
-use array `~astropy.time.Time` objects for these quick plots--they just
-can't contain more than one instance in time.
-
-For example, these are acceptable *time* inputs::
-
-    Time(['2000-06-15 23:30:00'])
-
-    [Time('2000-06-15 23:30:00')]
+As you can see, the 24-hour plot is centered on the scalar *time* input.
+Passing an array of times (including a length-1 array) instead plots only the
+explicit times given.
 
 You can also add a second y-axis (on the right side) which shows the corresponding
 altitude of the targets:
@@ -224,14 +218,14 @@ which you want to see an airmass plotted.  Therefore, an array
 `~astropy.time.Time` object is necessary.
 
 To quickly populate an `~astropy.time.Time` object with many instances of time,
-use `Numpy`_ and `~astropy.units`.  See example below.
+use `Numpy`_ and `~astropy.units`.  See the example below.
 
 Centering the window at some time
 +++++++++++++++++++++++++++++++++
 
 To center your window at some instance in time:
 
- .. code-block:: python
+.. code-block:: python
 
     >>> import numpy as np
     >>> import matplotlib.pyplot as plt
@@ -350,6 +344,7 @@ many targets on the plot as you wish::
 
     >>> import numpy as np
     >>> import matplotlib.pyplot as plt
+    >>> import astropy.units as u
     >>> from astropy.time import Time
     >>> from astroplan.plots import plot_airmass
 
@@ -484,9 +479,8 @@ plots.
 Dark Theme Plots
 ++++++++++++++++
 
-By default, `astroplan` uses the `Astropy <https://astropy.org>`__ style sheet for `Matplotlib`_ to
-generate plots with more pleasing settings than provided for by the matplotlib
-defaults. When using `astroplan` at night, you may prefer to make plots with
+By default, `astroplan` uses the active `Matplotlib`_ style settings (light
+background). When using `astroplan` at night, you may prefer to make plots with
 dark backgrounds, rather than the default white background, to preserve your
 night vision. To do so, you may use the `astroplan` dark style sheet to
 produce dark-themed plots by using the *style_sheet* keyword argument in
@@ -495,7 +489,7 @@ any plotting function:
 .. code-block:: python
 
     >>> from astroplan.plots import dark_style_sheet, plot_airmass
-    >>> plot_airmass(target, observatory, time, style_sheet=dark_style_sheet)
+    >>> plot_airmass(target, observer, time, style_sheet=dark_style_sheet)
 
 
 .. plot::
@@ -598,11 +592,9 @@ Making a plot for one instance in time
 --------------------------------------
 
 After constructing your `~astroplan.Observer` and `~astroplan.FixedTarget`
-objects, construct a time input using an array of length 1.
-
-That is, either an `~astropy.time.Time` object with an array containing one
-time value (e.g., ``Time(['2000-1-1'])``) or an array containing one scalar
-`~astropy.time.Time` object (e.g., ``[Time('2000-1-1')]``).
+objects, pass a scalar `~astropy.time.Time` object (e.g.,
+``Time('2000-03-15 15:30:00')``) or a length-1 array (e.g.,
+``Time(['2000-03-15 15:30:00'])``).
 
 Let's say that you created `~astroplan.FixedTarget` objects for Polaris,
 Altair, Vega and Deneb. To plot a map of the sky:
@@ -613,9 +605,9 @@ Altair, Vega and Deneb. To plot a map of the sky:
     >>> from astropy.time import Time
     >>> from astroplan.plots import plot_sky
 
-    >>> observe_time = Time(['2000-03-15 15:30:00'])
+    >>> observe_time = Time('2000-03-15 15:30:00')
 
-    >>> polaris_style = {color': 'k'}
+    >>> polaris_style = {'color': 'k'}
     >>> vega_style = {'color': 'g'}
     >>> deneb_style = {'color': 'r'}
 
@@ -626,13 +618,6 @@ Altair, Vega and Deneb. To plot a map of the sky:
 
     >>> plt.legend(loc='center left', bbox_to_anchor=(1.25, 0.5))
     >>> plt.show()
-
-.. note::
-
-    Since `~astroplan.plots.plot_sky` uses `~matplotlib.pyplot.scatter`
-    (which gives the same color to different plots made on the same set of
-    axes), you have to specify the color for each target via a style
-    dictionary if you don't want all targets to have the same color.
 
 .. plot::
 
@@ -693,13 +678,14 @@ Showing movement over time
 If you want to see how your targets move over time, you need to explicitly
 specify every instance in time.
 
-Say I want to know how Altair moves in the sky over a 9-hour period:
+Say you want to know how Altair moves in the sky over a 9-hour period:
 
 .. code-block:: python
 
     >>> import numpy as np
     >>> import matplotlib.pyplot as plt
     >>> import astropy.units as u
+    >>> from astropy.time import Time
     >>> from astroplan.plots import plot_sky
 
     >>> observe_time = Time('2000-03-15 17:00:00')
@@ -755,11 +741,10 @@ documentation, or :ref:`plots_time_window`.
 
 .. note::
 
-    Note that in the case of an object being under the horizon (or having
-    negative altitude) at any of the times in your *time* input,
-    `~astroplan.plots.plot_sky` will warn you.  Your object(s) will not show
-    up on the plot for those particular times, but any positions above the
-    horizon will still be plotted as normal.
+    If an object is below the horizon (has negative altitude) at any of the
+    times in your *time* input, those positions will not show up on the plot,
+    while positions above the horizon are plotted as normal. Pass
+    ``warn_below_horizon=True`` to emit a warning when positions are omitted.
 
 Customizing your sky plot
 -------------------------
@@ -780,7 +765,7 @@ in the same way shown for the :ref:`time-dependent plots <plots_style>`.
 One situation in which this is particularly useful is the plotting of guide
 positions, such as a few familiar stars or any body used in calibrating your
 telescope. You can also use this feature to set apart different types of targets
-(e.g., high-priority, candidates for observing run, etc.).
+(e.g., high-priority, candidates for an observing run, etc.).
 
 See the `Matplotlib`_ documentation for information on plotting styles in
 scatter plots.
@@ -803,7 +788,7 @@ direction in which azimuth increases via the *north_to_east_ccw* option:
 
     >>> guide_style = {'marker': '*'}
 
-    >>> plot_sky(polaris, observer, observe_time, snorth_to_east_ccw=False, style_kwargs=guide_style)
+    >>> plot_sky(polaris, observer, observe_time, north_to_east_ccw=False, style_kwargs=guide_style)
     >>> plot_sky(altair, observer, observe_time, north_to_east_ccw=False)
 
     >>> plt.legend(loc='center left', bbox_to_anchor=(1.25, 0.5))
@@ -860,7 +845,7 @@ particular telescope setup.
 
 To do this, set *az_label_offset* equal to the number of degrees by which you
 wish to rotate the labels.  By default, *az_label_offset* is set to 0 degrees.
-A positive offset is in the same direction as azimuth increase (see the
+A positive offset is in the same direction in which azimuth increases (see the
 *north_to_east_ccw* option):
 
 .. code-block:: python
@@ -931,7 +916,7 @@ A positive offset is in the same direction as azimuth increase (see the
     *az_label_offset* argument for every target on the same plot.
 
     It is not advised that most users change this option, as it may **appear**
-    that your alt/az data does not coincide with the definition of altazimuth
+    that your alt/az data does not coincide with the definition of the altazimuth
     (local horizon) coordinate system.
 
 You can turn off the grid lines by setting the *grid* option to *False*:
@@ -1032,7 +1017,7 @@ Miscellaneous
 The easiest way to reuse the `~matplotlib.axes.Axes` object that is the base of
 your plots is to just let `astroplan`'s plotting functions take care of it in
 the background.  You do, however, have the option of explicitly passing in a
-named axis, assuming that you have created the appropriate type for the
+named ``Axes`` object, assuming that you have created the appropriate type for the
 particular plot you want.
 
 We can explicitly give a name to the `~matplotlib.axes.Axes` object returned
@@ -1143,7 +1128,7 @@ Finder Chart/Image
 Python, `~astroplan.plots.plot_finder_image`, by querying for images from
 sky surveys centered on a `~astroplan.FixedTarget`. This function depends on
 `astroquery`_ (in addition to `Matplotlib`_). In this example, we'll quickly
-make a finder image centered on The Crab Nebula (M1):
+make a finder image centered on the Crab Nebula (M1):
 
 .. code-block:: python
 
