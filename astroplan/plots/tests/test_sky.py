@@ -94,8 +94,11 @@ def test_plot_altitude_regions():
     fig, ax = plt.subplots()
     plot_altitude(target, observer, time, ax=ax, min_altitude=10, max_altitude=85,
                   min_region=20, max_region=75)
-    spans = sorted((patch.get_y(), patch.get_y() + patch.get_height())
-                   for patch in ax.patches)
+    spans = sorted(
+        (extents.ymin, extents.ymax)
+        for extents in (patch.get_path().get_extents(patch.get_patch_transform())
+                        for patch in ax.patches)
+    )
     assert spans == [(10, 20), (75, 85)]
     plt.close(fig)
 
