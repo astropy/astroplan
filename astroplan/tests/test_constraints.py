@@ -650,8 +650,8 @@ def test_time_constraint_open_limits():
     for limit in (times[1], times[1:2]):
         before = TimeConstraint(max=limit)
         after = TimeConstraint(min=limit)
-        assert before(observer, None, times=times[0])
-        assert after(observer, None, times=times[2])
+        assert before(observer, None, times=times[0]) is np.bool_(True)
+        assert after(observer, None, times=times[2]) is np.bool_(True)
         np.testing.assert_array_equal(before(observer, None, times=times[::2]), [True, False])
         np.testing.assert_array_equal(after(observer, None, times=times[::2]), [False, True])
 

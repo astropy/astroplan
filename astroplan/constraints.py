@@ -1027,7 +1027,9 @@ class TimeConstraint(Constraint):
             mask = times > self.min
         else:
             mask = np.logical_and(times > self.min, times < self.max)
-        return np.any(mask, axis=-1) if multiple else mask
+        if multiple:
+            return np.any(mask, axis=-1)
+        return np.bool_(mask) if isinstance(mask, bool) else mask
 
 
 class PrimaryEclipseConstraint(Constraint):
