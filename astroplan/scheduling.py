@@ -136,7 +136,7 @@ class Scorer:
         Returns
         -------
         score_array : `~numpy.ndarray`
-            array with dimensions (# of blocks, schedule length/ ``time_resolution``
+            array with dimensions (# of blocks, schedule length / ``time_resolution``)
         """
         start = self.schedule.start_time
         end = self.schedule.end_time
@@ -180,8 +180,8 @@ class TransitionBlock:
             A dictionary mapping the reason for an observation's dead time to
             `~astropy.units.Quantity` objects with time units
 
-        start_time : `~astropy.units.Quantity`
-            Start time of observation
+        start_time : `~astropy.time.Time` or None (optional)
+            Start time of the transition
         """
         self._components = None
         self.duration = None
@@ -242,8 +242,8 @@ class Schedule:
         end_time : `~astropy.time.Time`
            The ending time of the schedule; the end of your
            observing window
-        constraints : sequence of `~astroplan.constraints.Constraint` s
-           these are constraints that apply to the entire schedule
+        constraints : sequence of `~astroplan.constraints.Constraint` objects
+            Constraints for the schedule (currently unused).
         """
         self.start_time = start_time
         self.end_time = end_time
@@ -392,7 +392,7 @@ class Schedule:
 
         Returns
         -------
-        new_slots : list of `~astroplan.scheduling.Slot` s
+        new_slots : list of `~astroplan.scheduling.Slot` objects
             The new slots created
         """
         # this is intended to be used such that there aren't consecutive unoccupied slots
@@ -407,13 +407,13 @@ class Schedule:
         ----------
         start_time : `~astropy.time.Time`
             The start time for the new slot.
-        block : `~astroplan.scheduling.ObservingBlock`
-            The observing block to insert into new slot.
+        block : `~astroplan.scheduling.ObservingBlock` or `~astroplan.scheduling.TransitionBlock`
+            The block to insert into the new slot.
 
         Returns
         -------
         slots : list of `~astroplan.scheduling.Slot` objects
-            The new slots in the schedule.
+            The updated list of slots in the schedule.
         """
         # due to float representation, this will change block start time
         # and duration by up to 1 second in order to fit in a slot
@@ -466,7 +466,7 @@ class Schedule:
         """
         Change the block associated with a slot.
 
-        This is currently designed to work for TransitionBlocks in PriorityScheduler
+        This is currently designed to work for TransitionBlocks in PriorityScheduler.
         The assumption is that the slot afterwards is open and that the start time
         will remain the same.
 
@@ -479,6 +479,12 @@ class Schedule:
             The slot to edit
         new_block : `~astroplan.scheduling.TransitionBlock`, default None
             The new transition block to insert in this slot
+
+        Returns
+        -------
+        slot_index : int
+            The index of the updated slot, or ``slot_index - 1`` if the slot
+            was merged with the following slot.
         """
         if self.slots[slot_index + 1].block:
             raise IndexError('slot afterwards is full')
@@ -574,8 +580,9 @@ class Scheduler:
             The object to use for computing transition times between blocks.
             Leaving it as ``None`` will cause an error.
         gap_time : `~astropy.units.Quantity` with time units
-            The maximum length of time a transition between ObservingBlocks
-            could take.
+            The time step by which the schedule is advanced when no observing
+            block can be scheduled at the current time (used by
+            `~astroplan.scheduling.SequentialScheduler`).
         time_resolution : `~astropy.units.Quantity` with time units
             The smallest factor of time used in scheduling, all Blocks scheduled
             will have a duration that is a multiple of it.
@@ -601,14 +608,13 @@ class Scheduler:
             `~astroplan.scheduling.ObservingBlock` objects will *not* be
             modified - new ones will be created and returned.
         schedule : `~astroplan.scheduling.Schedule` object
-            A schedule that the blocks will be scheduled in. At this time
-            the ``schedule`` must be empty, only defined by a start and
-            end time.
+            A schedule that the blocks will be scheduled in. May be empty or
+            already contain scheduled blocks.
 
         Returns
         -------
         schedule : `~astroplan.scheduling.Schedule`
-            A schedule objects which consists of `~astroplan.scheduling.Slot`
+            A schedule object which consists of `~astroplan.scheduling.Slot`
             objects with and without populated ``block`` objects containing either
             `~astroplan.scheduling.TransitionBlock` or `~astroplan.scheduling.ObservingBlock`
             objects with populated ``start_time`` and ``end_time`` or ``duration`` attributes
@@ -623,12 +629,11 @@ class Scheduler:
     @abstractmethod
     def _make_schedule(self, blocks):
         """
-        Does the actual business of scheduling. The ``blocks`` passed in should
-        have their ``start_time` and `end_time`` modified to reflect the
-        schedule. Any necessary `~astroplan.scheduling.TransitionBlock` should
-        also be added.  Then the full set of blocks should be returned as a list
-        of blocks, along with a boolean indicating whether or not they have been
-        put in order already.
+        Does the actual business of scheduling. Scheduled blocks should have
+        their ``start_time`` and ``end_time`` modified and be inserted into
+        ``self.schedule`` along with any necessary
+        `~astroplan.scheduling.TransitionBlock` objects, and ``self.schedule``
+        should be returned.
 
         Parameters
         ----------
@@ -638,7 +643,7 @@ class Scheduler:
         Returns
         -------
         schedule : `~astroplan.scheduling.Schedule`
-            A schedule objects which consists of `~astroplan.scheduling.Slot`
+            A schedule object which consists of `~astroplan.scheduling.Slot`
             objects with and without populated ``block`` objects containing either
             `~astroplan.scheduling.TransitionBlock` or `~astroplan.scheduling.ObservingBlock`
             objects with populated ``start_time`` and ``end_time`` or ``duration`` attributes.
@@ -657,8 +662,11 @@ class Scheduler:
         center_time : `~astropy.time.Time`
             Mid-point of time-span to schedule.
 
-        duration : `~astropy.units.Quantity` or `~astropy.time.TimeDelta`
+        duration : `~astropy.units.Quantity`
             Duration of time-span to schedule
+
+        **kwargs
+            Additional keyword arguments passed to the class constructor.
         """
         start_time = center_time - duration / 2.
         end_time = center_time + duration / 2.
@@ -775,9 +783,6 @@ class PriorityScheduler(Scheduler):
     """
 
     def __init__(self, *args, **kwargs):
-        """
-
-        """
         super(PriorityScheduler, self).__init__(*args, **kwargs)
 
     def _n_grid_steps(self, duration):
@@ -1065,13 +1070,13 @@ class Transitioner:
         """
         Parameters
         ----------
-        slew_rate : `~astropy.units.Quantity` with angle/time units
+        slew_rate : `~astropy.units.Quantity` with angle/time units or None
             The slew rate of the telescope
         instrument_reconfig_times : dict of dicts or None
             If not None, gives a mapping from property names to another
             dictionary. The second dictionary maps 2-tuples of states to the
-            time it takes to transition between those states (as an
-            `~astropy.units.Quantity`), can also take a 'default' key
+            time it takes to transition between those states (as a
+            `~astropy.units.Quantity`). It can also take a ``'default'`` key
             mapped to a default transition time.
         """
         self.slew_rate = slew_rate
@@ -1080,8 +1085,8 @@ class Transitioner:
     def __call__(self, oldblock, newblock, start_time, observer):
         """
         Determines the amount of time needed to transition from one observing
-        block to another.  This uses the parameters defined in
-        ``self.instrument_reconfig_times``.
+        block to another.  This uses ``self.slew_rate`` and the parameters
+        defined in ``self.instrument_reconfig_times``.
 
         Parameters
         ----------

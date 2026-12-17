@@ -48,9 +48,11 @@ class Target:
         ----------
         name : str, optional
 
-        ra : WHAT TYPE IS ra ?
+        ra : `~astropy.coordinates.Longitude`, `~astropy.units.Quantity`, or `None`, optional
+            Right ascension of the target.
 
-        dec : WHAT TYPE IS dec ?
+        dec : `~astropy.coordinates.Latitude`, `~astropy.units.Quantity`, or `None`, optional
+            Declination of the target.
 
         marker : str, optional
             User-defined markers to differentiate between different types
@@ -136,8 +138,6 @@ class FixedTarget(Target):
         Initialize a `FixedTarget` by querying for a name from the CDS name
         resolver, using the machinery in
         `~astropy.coordinates.SkyCoord.from_name`.
-
-        This
 
         Parameters
         ----------

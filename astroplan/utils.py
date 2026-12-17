@@ -74,16 +74,16 @@ def stride_array(arr, window_width):
 
     Parameters
     ----------
-    arr : array-like (length = n)
-        Linearly-spaced sequence
+    arr : `~numpy.ndarray` (length = n)
+        One-dimensional input array.
 
     window_width : int
         Number of elements in each new sub-array
 
     Returns
     -------
-    strided_arr : array (shape = (n-window_width, window_width))
-        Linearly-spaced sequence of times
+    strided_arr : `~numpy.ndarray` (shape = (n - window_width + 1, window_width))
+        2D array of sequential subarrays of ``arr`` of length ``window_width``.
     """
     as_strided = np.lib.stride_tricks.as_strided
 
@@ -107,8 +107,9 @@ def _make_cache_key(times, targets):
     ----------
     times : `~astropy.time.Time`
         Array of times on which to test the constraint.
-    targets : `~astropy.coordinates.SkyCoord`
-        Target or list of targets.
+    targets : `~astropy.coordinates.SkyCoord` or str
+        Scalar or array `~astropy.coordinates.SkyCoord`, or a solar system
+        body name (e.g., ``'moon'``, ``'sun'``).
 
     Returns
     -------

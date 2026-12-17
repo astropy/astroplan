@@ -10,7 +10,7 @@ planning examples, this is the page for you!
 Can't find what you're looking for here?  Check out our :ref:`api`.
 
 Is there something you think we should add here?  Consider
-`posting an issue <https://github.com/astroplanners/astroplan/issues>`_ on
+`posting an issue <https://github.com/astropy/astroplan/issues>`_ on
 GitHub asking for it... Or better yet, write it yourself, and become a project
 contributor!
 

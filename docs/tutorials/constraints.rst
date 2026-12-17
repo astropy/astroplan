@@ -215,7 +215,7 @@ These observing constraints can be specified with the
 `~astroplan.AtNightConstraint`, `~astroplan.MoonSeparationConstraint`, and
 `~astroplan.AltitudeConstraint` objects, like this:
 
-.. code-block::python
+.. code-block:: python
 
     from astroplan import (FixedTarget, Observer, AltitudeConstraint,
                            AtNightConstraint, MoonSeparationConstraint)
@@ -239,7 +239,7 @@ These observing constraints can be specified with the
 We can evaluate the constraints at one hour intervals in a loop, to create an
 observability grid like so:
 
-.. code-block::python
+.. code-block:: python
 
     # Define range of times to observe between
     start_time = Time('2017-01-01 04:00:01')
@@ -372,22 +372,22 @@ be within some angular separation from Vega – we'll call it
 * The ``__init__`` method will accept the minimum and maximum acceptable separations
   a target could have from Vega.
 
-* We'll also define a method ``compute_constraints`` which takes three
+* We'll also define a method ``compute_constraint`` which takes three
   arguments: a `~astropy.time.Time` or array of times to test,
   an `~astroplan.Observer` object, and some targets (a `~astropy.coordinates.SkyCoord`
   object representing a single target or a list of targets).
-  ``compute_constraints`` will return an array of booleans that describe whether
+  ``compute_constraint`` will return an array of booleans that describe whether
   or not each target meets the constraints.  The super class `~astroplan.Constraint` has a
-  ``__call__`` method which will run your custom class's ``compute_constraints`` method
+  ``__call__`` method which will run your custom class's ``compute_constraint`` method
   when you check if a target is observable using `~astroplan.is_observable`
   or `~astroplan.is_always_observable`. This ``__call__`` method also checks the
   arguments, converting single `~astroplan.FixedTarget` or lists of `~astroplan.FixedTarget`
   objects into an `~astropy.coordinates.SkyCoord` object. The ``__call__`` method ensures the
-  returned array of booleans is the correct shape, so ``compute_constraints`` should not
+  returned array of booleans is the correct shape, so ``compute_constraint`` should not
   normally be called directly - use the ``__call__`` method instead.
 
 * We also want to provide the option of having the constraint output
-  a non-boolean score. Where being closer to the minimum separation
+  a non-boolean score, where being closer to the minimum separation
   returns a higher score than being closer to the maximum separation.
 
 Here's our ``VegaSeparationConstraint`` implementation::
@@ -398,7 +398,7 @@ Here's our ``VegaSeparationConstraint`` implementation::
 
     class VegaSeparationConstraint(Constraint):
         """
-        Constraint the separation from Vega
+        Constrain the separation from Vega
         """
         def __init__(self, min=None, max=None, boolean_constraint=True):
             """
@@ -406,7 +406,7 @@ Here's our ``VegaSeparationConstraint`` implementation::
                 Minimum acceptable separation between Vega and target. `None`
                 indicates no limit.
             max : `~astropy.units.Quantity` or `None` (optional)
-                Minimum acceptable separation between Vega and target. `None`
+                Maximum acceptable separation between Vega and target. `None`
                 indicates no limit.
             """
             self.min = min if min is not None else 0*u.deg
@@ -444,7 +444,7 @@ Then as in the earlier example, we can call our constraint::
     [False False  True False False False]
 
 The resulting list of booleans indicates that the only target separated by
-5 and 30 degrees from Vega is Albireo. Following this pattern, you can design
+between 5 and 30 degrees from Vega is Albireo. Following this pattern, you can design
 arbitrarily complex criteria for constraints.
 
 By default, calling a constraint will try to broadcast the time and target arrays

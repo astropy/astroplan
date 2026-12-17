@@ -21,12 +21,11 @@ def plot_sky(target, observer, time, ax=None, style_kwargs=None,
     target position on top.
     Otherwise, creates a new `~matplotlib.axes.Axes` object with a sky plot.
 
-    Can pass in a scalar `~astropy.time.Time` object (e.g. ``Time('2000-1-1')``)
-    or an array of length one (e.g. ``Time(['2000-1-1'])``) to get plot at one
-    instance in time.
-    If pass in an `~astropy.time.Time` object with multiple instances of time
-    (e.g. ``Time(['2000-1-1 20:00:00', '2000-1-1 20:30:00'])``), target's
-    position will be shown at each of these times.
+    Passing a scalar `~astropy.time.Time` object (e.g. ``Time('2000-1-1')``)
+    or an array of length one (e.g. ``Time(['2000-1-1'])``) plots the target at
+    a single instant in time. Passing an `~astropy.time.Time` object with
+    multiple times (e.g. ``Time(['2000-1-1 20:00:00', '2000-1-1 20:30:00'])``)
+    shows the target's position at each of these times.
 
     For examples with plots, visit the documentation of :ref:`plots_sky_charts`.
 
@@ -39,13 +38,13 @@ def plot_sky(target, observer, time, ax=None, style_kwargs=None,
         The person, telescope, observatory, etc. doing the observing.
 
     time : `~astropy.time.Time`
-        If pass in an `~astropy.time.Time` object with just one instance in
-        time, whether it be a scalar or an array (e.g. ``Time('2000-1-1')``,
+        If an `~astropy.time.Time` object with a single instant in time is
+        passed in (scalar or length-1 array, e.g. ``Time('2000-1-1')``,
         ``Time(['2000-1-1'])``, ``[Time('2000-1-1')]``),
-        `~astroplan.plots.plot_sky` will return plot at one instance in
-        time.  If pass in an `~astropy.time.Time` object with multiple
-        instances in time (e.g. ``Time(['2000-1-1', '2000-1-2'])``) will
-        show positions plotted at the exact times specified.
+        `~astroplan.plots.plot_sky` plots the target at that instant. If an
+        `~astropy.time.Time` object with multiple times (e.g.
+        ``Time(['2000-1-1', '2000-1-2'])``) is passed in, positions are plotted
+        at each specified time.
 
     ax : `~matplotlib.axes.Axes` or None, optional.
         The `~matplotlib.axes.Axes` object to be drawn on.
@@ -65,7 +64,7 @@ def plot_sky(target, observer, time, ax=None, style_kwargs=None,
     grid : bool, optional.
         True by default, meaning that grid is drawn.
 
-    az_label_offset : ``~astropy.units.degree``, optional.
+    az_label_offset : `~astropy.units.Quantity`, optional.
         DANGER: It is not recommended that you change the default behavior,
         as to do so makes it seem as if N/E/S/W are being decoupled from the
         definition of azimuth (North from az = 0 deg., East from az = 90 deg.,
@@ -76,12 +75,12 @@ def plot_sky(target, observer, time, ax=None, style_kwargs=None,
 
     warn_below_horizon : bool, optional
         If `False`, don't show warnings when attempting to plot targets below
-        the horzion.
+        the horizon.
 
     style_sheet : dict or `None` (optional)
         matplotlib style sheet to use. To see available style sheets in
         astroplan, print *astroplan.plots.available_style_sheets*. Defaults
-        to the light theme.
+        to `None` (uses the current matplotlib style).
 
     hours_value : array-like or `None` (optional)
         Numeric labels (e.g. the hour of each time) to annotate next to each
@@ -91,7 +90,8 @@ def plot_sky(target, observer, time, ax=None, style_kwargs=None,
 
     Returns
     -------
-    An `~matplotlib.axes.Axes` object (ax) with a map of the sky.
+    ax : `~matplotlib.axes.Axes`
+        An `~matplotlib.axes.Axes` object with a map of the sky.
 
     Notes
     -----
@@ -102,7 +102,7 @@ def plot_sky(target, observer, time, ax=None, style_kwargs=None,
 
         Altazimuth (local horizon) coordinate system.  North is always at top
         of plot, South is always at the bottom, E/W can be right or left
-        depending on the ``north_to_east_cw`` option.
+        depending on the ``north_to_east_ccw`` option.
 
         Altitude: 90 degrees (zenith) is at plot origin (center) and 0 degrees
         (horizon) is at plot edge.  This cannot be changed by user.
@@ -264,17 +264,12 @@ def plot_sky_24hr(target, observer, time, delta=1*u.hour, ax=None,
     target : `~astroplan.FixedTarget`
         The celestial body of interest.
 
-    observer: `~astroplan.Observer`
+    observer : `~astroplan.Observer`
         The person, telescope, observatory, etc. doing the observing.
 
     time : `~astropy.time.Time`
-        If pass in an `~astropy.time.Time` object with just one instance in
-        time, whether it be a scalar or an array (e.g. ``Time('2000-1-1')``,
-        ``Time(['2000-1-1'])``, ``[Time('2000-1-1')]``),
-        `~astroplan.plots.plot_sky` will return plot at one instance in
-        time.  If pass in an `~astropy.time.Time` object with multiple
-        instances in time (e.g. ``Time(['2000-1-1', '2000-1-2'])``) will
-        show positions plotted at the exact times specified.
+        Center time of the 24-hour period to plot (scalar `~astropy.time.Time`,
+        e.g. ``Time('2000-1-1')``).
 
     delta : `~astropy.units.Quantity` (optional)
         Interval between times plotted.
@@ -295,7 +290,7 @@ def plot_sky_24hr(target, observer, time, delta=1*u.hour, ax=None,
     grid : bool, optional.
         True by default, meaning that grid is drawn.
 
-    az_label_offset : ``~astropy.units.degree``, optional.
+    az_label_offset : `~astropy.units.Quantity`, optional.
         DANGER: It is not recommended that you change the default behavior,
         as to do so makes it seem as if N/E/S/W are being decoupled from the
         definition of azimuth (North from az = 0 deg., East from az = 90 deg.,
@@ -311,7 +306,8 @@ def plot_sky_24hr(target, observer, time, delta=1*u.hour, ax=None,
 
     Returns
     -------
-    An `~matplotlib.axes.Axes` object (ax) with a map of the sky.
+    ax : `~matplotlib.axes.Axes`
+        An `~matplotlib.axes.Axes` object with a map of the sky.
     """
 
     time_range = np.arange(-12, 12, delta.to(u.hour).value)*u.hour + time
