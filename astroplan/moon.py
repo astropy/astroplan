@@ -1,6 +1,6 @@
 # Licensed under a 3-clause BSD style license - see LICENSE.rst
 """
-This version of the `moon` module calculates lunar phase angle for a geocentric
+Calculate lunar phase angle and illumination for a geocentric observer.
 """
 
 # Third-party

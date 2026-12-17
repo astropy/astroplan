@@ -43,7 +43,7 @@ class PeriodicEvent:
 
         Returns
         -------
-        phase_array : `~numpy.ndarray`
+        phase_array : `~numpy.ndarray` or float
             Phase at each ``time``, on range [0, 1)
         """
         return ((time - self.epoch).to(u.day).value %
@@ -178,7 +178,7 @@ class EclipsingSystem(PeriodicEvent):
 
         Returns
         -------
-        in_eclipse : `~numpy.ndarray` or bool
+        out_of_eclipse : `~numpy.ndarray` or bool
             `True` if ``time`` is not during primary or secondary eclipse
         """
         return np.logical_not(np.logical_or(self.in_primary_eclipse(time),
@@ -197,7 +197,7 @@ class EclipsingSystem(PeriodicEvent):
             Find the next primary eclipse after ``time``, or after each
             element of ``time`` if it is an array
         n_eclipses : int (optional)
-            Return the times of eclipse for the next ``n_eclipses`` after
+            Return the times of the next ``n_eclipses`` eclipses after
             ``time``. Default is 1.
 
         Returns
@@ -221,7 +221,7 @@ class EclipsingSystem(PeriodicEvent):
             Find the next secondary eclipse after ``time``, or after each
             element of ``time`` if it is an array
         n_eclipses : int (optional)
-            Return the times of eclipse for the next ``n_eclipses`` after
+            Return the times of the next ``n_eclipses`` eclipses after
             ``time``. Default is 1.
 
         Returns
@@ -296,8 +296,8 @@ class EclipsingSystem(PeriodicEvent):
             Find the next primary ingress and egress after ``time``, or after each
             element of ``time`` if it is an array
         n_eclipses : int (optional)
-            Return the times of eclipse for the next ``n_eclipses`` after
-            ``time``. Default is 1.
+            Return the times of ingress and egress for the next ``n_eclipses``
+            eclipses after ``time``. Default is 1.
 
         Returns
         -------
@@ -327,8 +327,8 @@ class EclipsingSystem(PeriodicEvent):
             Find the next secondary ingress and egress after ``time``, or after each
             element of ``time`` if it is an array
         n_eclipses : int (optional)
-            Return the times of eclipse for the next ``n_eclipses`` after
-            ``time``. Default is 1.
+            Return the times of ingress and egress for the next ``n_eclipses``
+            eclipses after ``time``. Default is 1.
 
         Returns
         -------

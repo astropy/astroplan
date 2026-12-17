@@ -1,6 +1,6 @@
 # Licensed under a 3-clause BSD style license - see LICENSE.rst
 """
-Specify and constraints to determine which targets are observable for
+Specify and evaluate constraints to determine which targets are observable for
 an observer.
 """
 
@@ -62,9 +62,7 @@ def _atmosphere_cache_key(observer, force_zero_pressure=False):
 
 def _get_altaz(times, observer, targets, force_zero_pressure=False):
     """
-    Calculate alt/az for ``target`` at times linearly spaced between
-    the two times in ``time_range`` with grid spacing ``time_resolution``
-    for ``observer``.
+    Calculate alt/az for ``targets`` at ``times`` for ``observer``.
 
     Cache the result on the ``observer`` object.
 
@@ -72,12 +70,12 @@ def _get_altaz(times, observer, targets, force_zero_pressure=False):
     ----------
     times : `~astropy.time.Time`
         Array of times on which to test the constraint.
+    observer : `~astroplan.Observer`
+        The observer for which to compute alt/az coordinates.
     targets : {list, `~astropy.coordinates.SkyCoord`, `~astroplan.FixedTarget`}
         Target or list of targets.
-    observer : `~astroplan.Observer`
-        The observer who has constraints ``constraints``.
-    force_zero_pressure : bool
-        Forcefully use 0 pressure.
+    force_zero_pressure : bool, optional
+        Forcefully use 0 pressure. Default is `False`.
 
     Returns
     -------
@@ -111,7 +109,7 @@ def _get_altaz(times, observer, targets, force_zero_pressure=False):
 
 def _get_moon_data(times, observer, force_zero_pressure=False, ephemeris=None):
     """
-    Calculate moon altitude az and illumination for an array of times for
+    Calculate moon alt/az and illumination for an array of times for
     ``observer``.
 
     Cache the result on the ``observer`` object.
@@ -121,7 +119,7 @@ def _get_moon_data(times, observer, force_zero_pressure=False, ephemeris=None):
     times : `~astropy.time.Time`
         Array of times on which to test the constraint.
     observer : `~astroplan.Observer`
-        The observer who has constraints ``constraints``.
+        The observer for which to compute lunar data.
     force_zero_pressure : bool
         Forcefully use 0 pressure.
     ephemeris : str, optional
@@ -133,7 +131,7 @@ def _get_moon_data(times, observer, force_zero_pressure=False, ephemeris=None):
     moon_dict : dict
         Dictionary containing three key-value pairs. (1) 'times' contains the
         times for the computations, (2) 'altaz' contains the
-        corresponding alt/az coordinates at those times and (3) contains
+        corresponding alt/az coordinates at those times and (3) 'illum' contains
         the moon illumination for those times.
     """
     if not hasattr(observer, '_moon_cache'):
@@ -165,8 +163,8 @@ def _get_moon_data(times, observer, force_zero_pressure=False, ephemeris=None):
 
 def _get_meridian_transit_times(times, observer, targets):
     """
-    Calculate next meridian transit for an array of times for ``targets`` and
-    ``observer``.
+    Calculate nearest meridian transit for an array of times for ``targets``
+    and ``observer``.
 
     Cache the result on the ``observer`` object.
 
@@ -175,7 +173,7 @@ def _get_meridian_transit_times(times, observer, targets):
     times : `~astropy.time.Time`
         Array of times on which to test the constraint
     observer : `~astroplan.Observer`
-        The observer who has constraints ``constraints``
+        The observer for which to compute meridian transit times.
     targets : {list, `~astropy.coordinates.SkyCoord`, `~astroplan.FixedTarget`}
         Target or list of targets
 
@@ -232,9 +230,9 @@ class Constraint:
 
         Returns
         -------
-        constraint_result : 1D or 2D array of float or bool
-            The constraint values. If 2D with targets along the first index and times along
-            the second.
+        constraint_result : array or scalar of float or bool
+            The constraint values. If 2D, targets are along the first index and
+            times along the second.
         """
         if times is None and time_range is not None:
             times = time_grid_from_range(time_range,
@@ -278,15 +276,17 @@ class Constraint:
         times : `~astropy.time.Time`
             The times to compute the constraint
         observer : `~astroplan.Observer`
-            the observaton location from which to apply the constraints
-        targets : sequence of `~astroplan.Target`
-            The targets on which to apply the constraints.
+            The observation location from which to apply the constraints.
+        targets : `~astropy.coordinates.SkyCoord` or `None`
+            The preprocessed target coordinates on which to apply the
+            constraints.
 
         Returns
         -------
-        constraint_result : 2D array of float or bool
-            The constraints, with targets along the first index and times along
-            the second.
+        constraint_result : array or scalar of float or bool
+            The constraint values, broadcastable to the combined shape of
+            ``targets`` and ``times`` (2D with targets along the first index
+            and times along the second when gridded).
         """
         # Should be implemented on each subclass of Constraint
         raise NotImplementedError
@@ -299,6 +299,7 @@ class AltitudeConstraint(Constraint):
     .. note::
         This can misbehave if you try to constrain negative altitudes, as
         the `~astropy.coordinates.AltAz` frame tends to mishandle negative
+        altitudes.
 
     Parameters
     ----------
@@ -352,10 +353,17 @@ class AirmassConstraint(AltitudeConstraint):
     Parameters
     ----------
     max : float or `None`
-        Maximum airmass of the target. `None` indicates no limit.
+        Maximum airmass of the target. `None` indicates no limit (must be
+        specified when ``boolean_constraint=False``).
     min : float or `None`
-        Minimum airmass of the target. `None` indicates no limit.
-    boolean_contstraint : bool
+        Minimum airmass of the target. Default is ``1`` (excludes targets below
+        the horizon, which have negative ``secz``). `None` indicates no lower
+        limit when ``boolean_constraint=True``, or ``1`` when
+        ``boolean_constraint=False``.
+    boolean_constraint : bool
+        If True, the constraint is treated as a boolean (True for within the
+        limits and False for outside). If False, the constraint returns a
+        float on [0, 1], where 1 is the min airmass and 0 is the max.
 
     Examples
     --------
@@ -568,10 +576,10 @@ class GalacticLatitudeConstraint(Constraint):
     Parameters
     ----------
     min : `~astropy.units.Quantity` or `None` (optional)
-        Minimum acceptable Galactic latitude of target (inclusive).
+        Minimum acceptable absolute Galactic latitude of target (inclusive).
         `None` indicates no limit.
     max : `~astropy.units.Quantity` or `None` (optional)
-        Minimum acceptable Galactic latitude of target (inclusive).
+        Maximum acceptable absolute Galactic latitude of target (inclusive).
         `None` indicates no limit.
     """
 
@@ -967,11 +975,11 @@ class TimeConstraint(Constraint):
     Parameters
     ----------
     min : `~astropy.time.Time`
-        Earliest time (inclusive), or a 1-D array of the earliest time of
+        Earliest time (exclusive), or a 1-D array of the earliest time of
         each window. `None` indicates no limit.
 
     max : `~astropy.time.Time`
-        Latest time (inclusive), or a 1-D array of the latest time of
+        Latest time (exclusive), or a 1-D array of the latest time of
         each window. `None` indicates no limit.
 
     Examples
@@ -1067,7 +1075,7 @@ class SecondaryEclipseConstraint(Constraint):
 class PhaseConstraint(Constraint):
     """
     Constrain observations to times in some range of phases for a periodic event
-    (e.g.~transiting exoplanets, eclipsing binaries).
+    (e.g., transiting exoplanets, eclipsing binaries).
 
     Parameters
     ----------
@@ -1075,9 +1083,9 @@ class PhaseConstraint(Constraint):
         System on which to compute the phase. For example, the system
         could be an eclipsing or non-eclipsing binary, or exoplanet system.
     min : float (optional)
-        Minimum phase (inclusive) on interval [0, 1). Default is zero.
+        Minimum phase (inclusive) on interval [0, 1]. Default is zero.
     max : float (optional)
-        Maximum phase (inclusive) on interval [0, 1). Default is one.
+        Maximum phase (inclusive) on interval [0, 1]. Default is one.
 
     Examples
     --------
@@ -1089,7 +1097,7 @@ class PhaseConstraint(Constraint):
     >>> binary = PeriodicEvent(epoch=Time('2017-01-01 02:00'), period=1*u.day)
     >>> constraint = PhaseConstraint(binary, min=0.4, max=0.6)
 
-    The minimum and maximum phase must be described on the interval [0, 1).
+    The minimum and maximum phase must be described on the interval [0, 1].
     To constrain observations on orbital phases between 0.6 and 1.2, for
     example, you should subtract one from the second number:
 
@@ -1134,11 +1142,16 @@ class MeridianSeparationConstraint(Constraint):
             `None` indicates no upper limit.
 
         boolean_constraint : bool
+            If True, the constraint is treated as a boolean (True for within
+            the limits and False for outside). If False, the constraint returns
+            a float on [0, 1], where 1 is the min separation and 0 is the max.
+            Default is True.
 
         Examples
         --------
         Constrain observations to targets that are between 3 and 35 degrees
         away from the meridian.
+
         >>> import astropy.units as u
         >>> constraint = MeridianSeparationConstraint(min=3*u.deg, max=35*u.deg)
 
@@ -1226,7 +1239,7 @@ def is_always_observable(constraints, observer, targets, times=None,
                          time_range=None, time_grid_resolution=0.5*u.hour):
     """
     A function to determine whether ``targets`` are always observable throughout
-    ``time_range`` given constraints in the ``constraints_list`` for a
+    ``time_range`` given constraints in ``constraints`` for a
     particular ``observer``.
 
     Parameters
@@ -1245,20 +1258,20 @@ def is_always_observable(constraints, observer, targets, times=None,
 
     time_range : `~astropy.time.Time` (optional)
         Lower and upper bounds on time sequence, with spacing
-        ``time_resolution``. This will be passed as the first argument into
+        ``time_grid_resolution``. This will be passed as the first argument into
         `~astroplan.time_grid_from_range`.
 
     time_grid_resolution : `~astropy.units.Quantity` (optional)
         If ``time_range`` is specified, determine whether constraints are met
         between test times in ``time_range`` by checking constraint at
-        linearly-spaced times separated by ``time_resolution``. Default is 0.5
-        hours.
+        linearly-spaced times separated by ``time_grid_resolution``. Default is
+        0.5 hours.
 
     Returns
     -------
-    ever_observable : list
-        List of booleans of same length as ``targets`` for whether or not each
-        target is observable in the time range given the constraints.
+    always_observable : `~numpy.ndarray`
+        Array of booleans of same length as ``targets`` for whether or not each
+        target is always observable in the time range given the constraints.
     """
     if not hasattr(constraints, '__len__'):
         constraints = [constraints]
@@ -1276,7 +1289,7 @@ def is_observable(constraints, observer, targets, times=None,
                   time_range=None, time_grid_resolution=0.5*u.hour):
     """
     Determines if the ``targets`` are observable during ``time_range`` given
-    constraints in ``constraints_list`` for a particular ``observer``.
+    constraints in ``constraints`` for a particular ``observer``.
 
     Parameters
     ----------
@@ -1294,19 +1307,19 @@ def is_observable(constraints, observer, targets, times=None,
 
     time_range : `~astropy.time.Time` (optional)
         Lower and upper bounds on time sequence, with spacing
-        ``time_resolution``. This will be passed as the first argument into
+        ``time_grid_resolution``. This will be passed as the first argument into
         `~astroplan.time_grid_from_range`.
 
     time_grid_resolution : `~astropy.units.Quantity` (optional)
         If ``time_range`` is specified, determine whether constraints are met
         between test times in ``time_range`` by checking constraint at
-        linearly-spaced times separated by ``time_resolution``. Default is 0.5
-        hours.
+        linearly-spaced times separated by ``time_grid_resolution``. Default is
+        0.5 hours.
 
     Returns
     -------
-    ever_observable : list
-        List of booleans of same length as ``targets`` for whether or not each
+    ever_observable : `~numpy.ndarray`
+        Array of booleans of same length as ``targets`` for whether or not each
         target is ever observable in the time range given the constraints.
     """
     if not hasattr(constraints, '__len__'):
@@ -1348,8 +1361,10 @@ def is_event_observable(constraints, observer, target, times=None,
     Returns
     -------
     event_observable : `~numpy.ndarray`
-        Array of booleans of same length as ``times`` for whether or not the
-        target is ever observable at each time, given the constraints.
+        2D array of booleans with shape ``(n_targets, n_events)`` indicating
+        whether each target is observable at each time in ``times`` (or at both
+        ingress and egress for each event in ``times_ingress_egress``), given
+        the constraints.
     """
     if not hasattr(constraints, '__len__'):
         constraints = [constraints]
@@ -1461,10 +1476,9 @@ def observable_interval(constraints, observer, targets,
         If ``time_range`` is not specified, defaults to current year (localtime)
 
     time_grid_resolution : `~astropy.units.Quantity` (optional)
-        If ``time_range`` is specified, determine whether constraints are met
-        between test times in ``time_range`` by checking constraint at
-        linearly-spaced times separated by ``time_resolution``. Default is 0.5
-        hours.
+        Determine whether constraints are met between test times in
+        ``time_range`` by checking constraints at linearly-spaced times
+        separated by ``time_grid_resolution``. Default is 0.5 hours.
 
     interval : {'months', 'weeks', 'days'} (optional)
         The interval to report observability in. Default is ``'months'``.
@@ -1496,7 +1510,7 @@ def months_observable(constraints, observer, targets,
                       time_range=_current_year_time_range,
                       time_grid_resolution=0.5*u.hour):
     """
-    Determines which month the specified ``targets`` are observable for a
+    Determines in which months the specified ``targets`` are observable for a
     specific ``observer``, given the supplied ``constraints``.
 
     Equivalent to `observable_interval` with ``interval='months'``.
@@ -1517,10 +1531,9 @@ def months_observable(constraints, observer, targets,
         If ``time_range`` is not specified, defaults to current year (localtime)
 
     time_grid_resolution : `~astropy.units.Quantity` (optional)
-        If ``time_range`` is specified, determine whether constraints are met
-        between test times in ``time_range`` by checking constraint at
-        linearly-spaced times separated by ``time_resolution``. Default is 0.5
-        hours.
+        Determine whether constraints are met between test times in
+        ``time_range`` by checking constraints at linearly-spaced times
+        separated by ``time_grid_resolution``. Default is 0.5 hours.
 
     Returns
     -------
@@ -1560,10 +1573,9 @@ def weeks_observable(constraints, observer, targets,
         If ``time_range`` is not specified, defaults to current year (localtime)
 
     time_grid_resolution : `~astropy.units.Quantity` (optional)
-        If ``time_range`` is specified, determine whether constraints are met
-        between test times in ``time_range`` by checking constraint at
-        linearly-spaced times separated by ``time_resolution``. Default is 0.5
-        hours.
+        Determine whether constraints are met between test times in
+        ``time_range`` by checking constraints at linearly-spaced times
+        separated by ``time_grid_resolution``. Default is 0.5 hours.
 
     Returns
     -------
@@ -1603,10 +1615,9 @@ def days_observable(constraints, observer, targets,
         If ``time_range`` is not specified, defaults to current year (localtime)
 
     time_grid_resolution : `~astropy.units.Quantity` (optional)
-        If ``time_range`` is specified, determine whether constraints are met
-        between test times in ``time_range`` by checking constraint at
-        linearly-spaced times separated by ``time_resolution``. Default is 0.5
-        hours.
+        Determine whether constraints are met between test times in
+        ``time_range`` by checking constraints at linearly-spaced times
+        separated by ``time_grid_resolution``. Default is 0.5 hours.
 
     Returns
     -------
@@ -1624,9 +1635,9 @@ def days_observable(constraints, observer, targets,
 def observability_table(constraints, observer, targets, times=None,
                         time_range=None, time_grid_resolution=0.5*u.hour):
     """
-    Creates a table with information about observability for all  the ``targets``
+    Creates a table with information about observability for all the ``targets``
     over the requested ``time_range``, given the constraints in
-    ``constraints_list`` for ``observer``.
+    ``constraints`` for ``observer``.
 
     Parameters
     ----------
@@ -1636,30 +1647,30 @@ def observability_table(constraints, observer, targets, times=None,
     observer : `~astroplan.Observer`
         The observer who has constraints ``constraints``
 
-    targets : {list, `~astropy.coordinates.SkyCoord`, `~astroplan.FixedTarget`}
-        Target or list of targets
+    targets : list of `~astroplan.FixedTarget`
+        Iterable of target objects with a ``name`` attribute.
 
     times : `~astropy.time.Time` (optional)
         Array of times on which to test the constraint
 
     time_range : `~astropy.time.Time` (optional)
         Lower and upper bounds on time sequence, with spacing
-        ``time_resolution``. This will be passed as the first argument into
+        ``time_grid_resolution``. This will be passed as the first argument into
         `~astroplan.time_grid_from_range`. If a single (scalar) time, the table
         will be for a 24 hour period centered on that time.
 
     time_grid_resolution : `~astropy.units.Quantity` (optional)
         If ``time_range`` is specified, determine whether constraints are met
         between test times in ``time_range`` by checking constraint at
-        linearly-spaced times separated by ``time_resolution``. Default is 0.5
-        hours.
+        linearly-spaced times separated by ``time_grid_resolution``. Default is
+        0.5 hours.
 
     Returns
     -------
     observability_table : `~astropy.table.Table`
         A Table containing the observability information for each of the
         ``targets``. The table contains four columns with information about the
-        target and it's observability: ``'target name'``, ``'ever observable'``,
+        target and its observability: ``'target name'``, ``'ever observable'``,
         ``'always observable'``, and ``'fraction of time observable'``. The
         column ``'time observable'`` will also be present if the ``time_range``
         is given as a scalar. It also contains metadata entries ``'times'``
@@ -1714,12 +1725,12 @@ def min_best_rescale(vals, min_val, max_val, less_than_min=1):
 
     Parameters
     ----------
-    vals : array-like
+    vals : `~numpy.ndarray`
         the values that need to be rescaled to be between 0 and 1
     min_val : float
-        worst acceptable value (rescales to 0)
-    max_val : float
         best value cared about (rescales to 1)
+    max_val : float
+        worst acceptable value (rescales to 0)
     less_than_min : 0 or 1
         what is returned for ``vals`` below ``min_val``. (in some cases
         anything less than ``min_val`` should also return one,
@@ -1727,15 +1738,16 @@ def min_best_rescale(vals, min_val, max_val, less_than_min=1):
 
     Returns
     -------
-    array of floats between 0 and 1 inclusive rescaled so that
-    ``vals`` equal to ``max_val`` equal 0 and those equal to
-    ``min_val`` equal 1
+    rescaled : `~numpy.ndarray`
+        Array of floats between 0 and 1 inclusive rescaled so that ``vals``
+        equal to ``max_val`` equal 0 and those equal to ``min_val`` equal 1.
 
     Examples
     --------
     rescale airmasses to between 0 and 1, with the best (1)
     and worst (2.25). All values outside the range should
     return 0.
+
     >>> from astroplan.constraints import min_best_rescale
     >>> import numpy as np
     >>> airmasses = np.array([1, 1.5, 2, 3, 0])
@@ -1758,7 +1770,7 @@ def max_best_rescale(vals, min_val, max_val, greater_than_max=1):
 
     Parameters
     ----------
-    vals : array-like
+    vals : `~numpy.ndarray`
         the values that need to be rescaled to be between 0 and 1
     min_val : float
         worst acceptable value (rescales to 0)
@@ -1771,9 +1783,9 @@ def max_best_rescale(vals, min_val, max_val, greater_than_max=1):
 
     Returns
     -------
-    array of floats between 0 and 1 inclusive rescaled so that
-    ``vals`` equal to ``min_val`` equal 0 and those equal to
-    ``max_val`` equal 1
+    rescaled : `~numpy.ndarray`
+        Array of floats between 0 and 1 inclusive rescaled so that ``vals``
+        equal to ``min_val`` equal 0 and those equal to ``max_val`` equal 1.
 
     Examples
     --------
@@ -1781,6 +1793,7 @@ def max_best_rescale(vals, min_val, max_val, greater_than_max=1):
     with the best (60) going to 1 and worst (35) going to
     0. For values outside the range, the rescale should
     return 0 below 35 and 1 above 60.
+
     >>> from astroplan.constraints import max_best_rescale
     >>> import numpy as np
     >>> altitudes = np.array([20, 30, 40, 45, 55, 70])
