@@ -1,0 +1,2 @@
+``plot_sky`` now formats integer azimuth labels without trailing ``.0`` and adds
+padding so labels (such as ``270°``) no longer overlap the outer plot circle.
