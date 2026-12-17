@@ -11,7 +11,7 @@ from ..exceptions import PlotWarning
 from ..utils import _set_mpl_style_sheet
 
 __all__ = ['plot_airmass', 'plot_schedule_airmass', 'plot_parallactic',
-           'plot_altitude']
+           'plot_altitude', 'plot_schedule_altitude']
 
 
 def _secz_to_altitude(secant_z):
@@ -617,6 +617,57 @@ def plot_altitude(targets, observer, time, ax=None, style_kwargs=None,
     return ax
 
 
+def _plot_schedule(schedule, show_night, cmap, plot_function, empty_ylim,
+                   empty_ylabel, transitions_y):
+    """
+    Plot the scheduled blocks over the curves drawn by ``plot_function`` for
+    each target; see `plot_schedule_airmass` and `plot_schedule_altitude`.
+
+    ``empty_ylim`` and ``empty_ylabel`` are used for the y-axis if there are no
+    targets to plot. ``transitions_y`` is where to draw the line, on the lower
+    edge of the plot, that puts the transitions in the legend.
+    """
+    import matplotlib.pyplot as plt
+    from matplotlib import dates
+    blocks = copy.copy(schedule.scheduled_blocks)
+    sorted_blocks = sorted(schedule.observing_blocks, key=lambda x: x.priority)
+    # unique targets, in order of their highest-priority block
+    targets = list(dict.fromkeys(block.target for block in sorted_blocks))
+    ts = (schedule.start_time +
+          np.linspace(0, (schedule.end_time - schedule.start_time).value, 100) * u.day)
+    targ_to_color = {}
+    colors = plt.get_cmap(cmap)(np.linspace(0, 1, len(targets)))
+
+    ax = plt.gca()
+    if show_night:
+        ax.xaxis_date()
+        _shade_nights(ax, schedule.observer, schedule.start_time, schedule.end_time)
+        if not targets:
+            ax.set_xlim(schedule.start_time.plot_date, schedule.end_time.plot_date)
+            ax.xaxis.set_major_formatter(dates.DateFormatter('%H:%M'))
+            plt.setp(ax.get_xticklabels(), rotation=30, ha='right')
+            ax.set_ylim(empty_ylim)
+            ax.set_ylabel(empty_ylabel)
+            ax.set_xlabel('Time from {0} [UTC]'.format(schedule.start_time.datetime.date()))
+
+    # with the default colormap, lighter, bluer colors indicate higher priority
+    for target, color in zip(targets, colors):
+        plot_function(target, schedule.observer, ts, ax=ax,
+                      style_kwargs=dict(color=color))
+        targ_to_color[target] = color
+
+    for block in blocks:
+        if hasattr(block, 'target'):
+            ax.axvspan(block.start_time.plot_date, block.end_time.plot_date,
+                       fc=targ_to_color[block.target], lw=0, alpha=.6)
+        else:
+            ax.axvspan(block.start_time.plot_date, block.end_time.plot_date,
+                       color='k')
+    ax.axhline(transitions_y, color='k', label='Transitions')
+
+    return ax
+
+
 def plot_schedule_airmass(schedule, show_night=False, cmap='cool'):
     """
     Plots when observations of targets are scheduled to occur superimposed
@@ -638,45 +689,35 @@ def plot_schedule_airmass(schedule, show_night=False, cmap='cool'):
     ax :  `~matplotlib.axes.Axes`
         An ``Axes`` object with added airmass and schedule vs. time plot.
     """
-    import matplotlib.pyplot as plt
-    from matplotlib import dates
-    blocks = copy.copy(schedule.scheduled_blocks)
-    sorted_blocks = sorted(schedule.observing_blocks, key=lambda x: x.priority)
-    # unique targets, in order of their highest-priority block
-    targets = list(dict.fromkeys(block.target for block in sorted_blocks))
-    ts = (schedule.start_time +
-          np.linspace(0, (schedule.end_time - schedule.start_time).value, 100) * u.day)
-    targ_to_color = {}
-    colors = plt.get_cmap(cmap)(np.linspace(0, 1, len(targets)))
+    return _plot_schedule(schedule, show_night, cmap, plot_airmass,
+                          empty_ylim=[3.0, 1.0], empty_ylabel='Airmass',
+                          transitions_y=3)
 
-    ax = plt.gca()
-    if show_night:
-        ax.xaxis_date()
-        _shade_nights(ax, schedule.observer, schedule.start_time, schedule.end_time)
-        if not targets:
-            ax.set_xlim(schedule.start_time.plot_date, schedule.end_time.plot_date)
-            ax.xaxis.set_major_formatter(dates.DateFormatter('%H:%M'))
-            plt.setp(ax.get_xticklabels(), rotation=30, ha='right')
-            ax.set_ylim([3.0, 1.0])
-            ax.set_ylabel('Airmass')
-            ax.set_xlabel('Time from {0} [UTC]'.format(schedule.start_time.datetime.date()))
 
-    # with the default colormap, lighter, bluer colors indicate higher priority
-    for target, color in zip(targets, colors):
-        plot_airmass(target, schedule.observer, ts, ax=ax,
-                     style_kwargs=dict(color=color))
-        targ_to_color[target] = color
+def plot_schedule_altitude(schedule, show_night=False, cmap='cool'):
+    """
+    Plots when observations of targets are scheduled to occur superimposed
+    upon plots of the altitudes of the targets.
 
-    for block in blocks:
-        if hasattr(block, 'target'):
-            ax.axvspan(block.start_time.plot_date, block.end_time.plot_date,
-                       fc=targ_to_color[block.target], lw=0, alpha=.6)
-        else:
-            ax.axvspan(block.start_time.plot_date, block.end_time.plot_date,
-                       color='k')
-    ax.axhline(3, color='k', label='Transitions')
+    Parameters
+    ----------
+    schedule : `~astroplan.Schedule`
+        a schedule object output by a scheduler
+    show_night : bool
+        Shades the night-time on the plot
+    cmap : str or `~matplotlib.colors.Colormap`, optional
+        Colormap used to color the targets. Colors are spaced evenly over the
+        colormap in order of priority, starting with the highest-priority
+        target. Default is ``'cool'``.
 
-    return ax
+    Returns
+    -------
+    ax :  `~matplotlib.axes.Axes`
+        An ``Axes`` object with added altitude and schedule vs. time plot.
+    """
+    return _plot_schedule(schedule, show_night, cmap, plot_altitude,
+                          empty_ylim=[0, 90], empty_ylabel='Altitude',
+                          transitions_y=0)
 
 
 def plot_parallactic(target, observer, time, ax=None, style_kwargs=None,
