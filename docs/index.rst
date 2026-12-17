@@ -6,16 +6,16 @@
 observations.
 
 The goal of astroplan is to make a flexible toolbox for observation planning and
-scheduling.  When complete, the goal is to be easy for Python beginners and new
-observers to to pick up, but powerful enough for observatories preparing nightly
-and long-term schedules.
+scheduling that is easy for Python beginners and new observers to pick up, yet
+powerful enough for observatories preparing nightly and long-term schedules.
 
 Features:
 
-* Calculate rise/set/meridian transit times, alt/az positions for targets at
-  observatories anywhere on Earth
+* Calculate rise/set/meridian transit times and alt/az positions for targets at
+  observatories anywhere on Earth.
 * Built-in plotting convenience functions for standard observation planning
-  plots (airmass, parallactic angle, sky maps).
+  plots (airmass, altitude, parallactic angle, sky maps, schedules, and finder
+  charts).
 * Determining observability of sets of targets given an arbitrary set of
   constraints (i.e., altitude, airmass, moon separation/illumination, etc.).
 * `astropy <https://astropy.org>`__ powered!
@@ -46,7 +46,10 @@ Documentation
 
 Maintainers
 +++++++++++
-* `Brett Morris, including contributions from Google Summer of Code 2015 <https://www.google-melange.com/gsoc/project/details/google/gsoc2015/bmmorris/5707702298738688>`_
+
+* `T. E. Pickering <https://github.com/tepickering>`_
+* `Brett Morris <https://github.com/bmorris3>`_
+* `Adam Ginsburg <https://github.com/keflavich>`_
 
 Attribution
 +++++++++++

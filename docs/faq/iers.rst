@@ -57,7 +57,7 @@ by the IERS used by astroplan are the IERS Bulletins A and B.
   compute UT1-UTC, and by default will raise an error if you try to compute
   UT1-UTC for a time that is outside the bounds of the IERS Bulletin B table
   (see the `Astropy <https://astropy.org>`__ docs on the `UT1/UTC transformation offsets
-  <http://astropy.readthedocs.io/en/latest/time/index.html?highlight=iers#transformation-offsets>`_
+  <https://docs.astropy.org/en/stable/time/index.html#transformation-offsets>`_
   for more details), like this::
 
     >>> from astropy.time import Time
@@ -67,8 +67,7 @@ by the IERS used by astroplan are the IERS Bulletins A and B.
 * IERS Bulletin A encompasses the observations of recent Earth orientation
   contained in Bulletin B, while also making extrapolations into the past,
   before the Bulletin B tables begin, and into the future, after the Bulletin
-  B tables end. The future predictions include leap second additions scheduled
-  to be added.
+  B tables end. The future predictions include scheduled leap second additions.
 
 Let's plot the UT1-UTC from IERS Bulletins A and B to show the difference using
 astropy's IERS machinery:

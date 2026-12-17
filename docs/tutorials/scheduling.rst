@@ -30,7 +30,7 @@ Contents
 Defining Targets
 ================
 
-We want to observe Deneb and M13 in the B, V and R filters. We are scheduled
+We want to observe Deneb and M13 in the B, G and R filters. We are scheduled
 for the first half-night on July 6 2016 and want to know the order we should
 schedule the targets in.
 
@@ -87,7 +87,7 @@ We want to make sure that our targets will be high in the sky while observed
 and that they will be observed during the night. We don't want any object to
 be observed at an airmass greater than 3, but we prefer a better airmass.
 Usually constraints scores are boolean, but with ``boolean_constraint = False``
-the constraint will output floats instead, indicated when it is closer to ideal.
+the constraint will output floats instead, indicating when it is closer to ideal.
 
 .. code-block:: python
 
@@ -98,7 +98,7 @@ the constraint will output floats instead, indicated when it is closer to ideal.
     ...                       AtNightConstraint.twilight_civil()]
 
 Now that we have constraints that we will apply to every target, we need to
-create an   `~astroplan.ObservingBlock` for each target+configuration
+create an `~astroplan.ObservingBlock` for each target+configuration
 combination. An observing block needs a target, a duration, and a priority;
 configuration information can also be given (i.e. filter, instrument, etc.).
 For each filter we want 16 exposures per target (100 seconds for M13 and 60
@@ -162,7 +162,7 @@ each pair of configurations.
 
 The transitioner now knows that it takes 10 seconds to go from 'B' to 'G',
 or from 'G' to 'R' but has to use the default transition time of 30 seconds
-for any other transition between filters. Non-transitions, like 'g' to 'g',
+for any other transition between filters. Non-transitions, like 'G' to 'G',
 will not take any time though.
 
 .. _scheduling-scheduling:
@@ -176,7 +176,7 @@ schedulers to choose from in astroplan.
 
 The first is a sequential scheduler. It starts at the start_time and
 scores each block (constraints and target) at that time and then
-schedules it, it then moves to where the first observing block stops
+schedules it; it then moves to where the first observing block stops
 and repeats the scoring and scheduling on the remaining blocks.
 
 .. code-block:: python
@@ -329,7 +329,7 @@ scheduler using the same blocks and the schedule we already added to.
 
 .. code-block:: python
 
-    >>> prior_schedule(blocks, priority_schedule)
+    >>> prior_scheduler(blocks, priority_schedule)
     >>> plt.figure(figsize = (14,6))
     >>> plot_schedule_airmass(priority_schedule)
     >>> plt.legend(loc = "upper right")
@@ -408,11 +408,11 @@ and run the priority scheduler again.
     >>> # ObservingBlocks can also be called with arguments: target, duration, priority
     >>> blocks.append(ObservingBlock(alpha_cen, 20*u.minute, -1))
     >>> # Initialize a new schedule for this test
-    >>> schedule = Schedule(start_time, end_time)
+    >>> schedule = Schedule(noon_before, noon_after)
     >>> prior_scheduler(blocks, schedule)
 
     >>> plt.figure(figsize = (14,6))
-    >>> plot_schedule_airmass(priority_schedule)
+    >>> plot_schedule_airmass(schedule)
     >>> plt.legend(loc = "upper right")
     >>> plt.show()
 
@@ -579,7 +579,7 @@ Here's the ``SimpleScheduler`` implementation::
                     # when a block is inserted, the number of slots increases
                     else:
                         # a test transition between the last scheduled block and this one
-                        transition = self.transitioner(schedule.observing_blocks[-1],
+                        transition = self.transitioner(self.schedule.observing_blocks[-1],
                                                        block, current_time, self.observer)
                         test_time = current_time + transition.duration
                     # how many time intervals are we from the start
@@ -600,7 +600,7 @@ Here's the ``SimpleScheduler`` implementation::
                 # if every block failed, progress the time
                 if i == len(blocks):
                     current_time += self.gap_time
-            return schedule
+            return self.schedule
 
 Then to use our new scheduler, we just need to call it how we did
 up above::
@@ -687,7 +687,7 @@ up above::
                     # when a block is inserted, the number of slots increases
                     else:
                         # make a transition between the last scheduled block and this one
-                        transition = self.transitioner(schedule.observing_blocks[-1], block,
+                        transition = self.transitioner(self.schedule.observing_blocks[-1], block,
                                                        current_time, self.observer)
                         test_time = current_time + transition.duration
                     # how far from the start is the time we are testing
@@ -708,7 +708,7 @@ up above::
                 # if every block failed, progress the time
                 if i == len(blocks):
                     current_time += self.gap_time
-            return schedule
+            return self.schedule
     from astroplan.constraints import AtNightConstraint
     from astroplan.scheduling import Schedule, ObservingBlock
     from astroplan import FixedTarget, Observer, Transitioner
@@ -761,5 +761,5 @@ constraints, but change how it combines the scores from the separate
 constraints (e.g. add the reciprocals of the scores together and then
 use smaller values as better). If you create a method that might be
 generically useful to other users, `consider submitting it
-<http://github.com/astropy/astroplan/pulls>`_ so that others will
+<https://github.com/astropy/astroplan/pulls>`_ so that others will
 be able to use it as well.

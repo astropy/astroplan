@@ -4,7 +4,7 @@
 Speeding up astroplan
 *********************
 
-Some users of astroplan may find it useful to trade-off a bit of precision
+Some users of astroplan may find it useful to trade off a bit of precision
 in the rise/set/transit times of targets in exchange for computational
 efficiency. In this short tutorial, we show you how to speed up astroplan
 in exchange for a bit of time precision, which is especially useful when
@@ -24,11 +24,11 @@ computing the altitude of the target on a grid which spans a period of 24 hours
 (plus a margin of an hour or two, so that events recurring slightly more than a
 day apart are found) before/after the reference time. The grid is then searched for
 horizon-crossings, and astroplan interpolates between the two nearest-to-zero
-altitudes to approximate the target rise/set times.
+altitudes to approximate the target rise/set times.
 
 The ``n_grid_points`` keyword argument dictates the number of grid points per
 24 hours on which to compute the target altitude. The larger the ``n_grid_points``, the
-more precise the rise/set/transit time will be, but the operation also becomes
+more precise the rise/set/transit time will be, but the operation also becomes
 more computationally expensive. As a general rule of thumb, if you choose
 ``n_grid_points=150`` your rise/set time precisions will be precise to better
 than one minute; this is the default if you don't specify ``n_grid_points``. If
@@ -67,8 +67,8 @@ above code snippet to see how slow this is:
 
     290 ms ± 4.6 ms per loop (mean ± std. dev. of 7 runs, 1 loop each)
 
-Now let's compute a lower precision, but much faster rise time, using ``N=10``
-this time:
+Now let's compute a lower precision, but much faster rise time, using
+``n_grid_points=10`` this time:
 
 .. code-block:: python
 
