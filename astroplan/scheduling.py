@@ -399,7 +399,7 @@ class Schedule:
         new_slots = self.slots[slot_index].split_slot(start_time, end_time)
         return new_slots
 
-    def insert_slot(self, start_time, block):
+    def insert_slot(self, start_time, block, *, tolerance=1*u.second):
         """
         Insert a slot into schedule and associate a block to the new slot.
 
@@ -409,39 +409,39 @@ class Schedule:
             The start time for the new slot.
         block : `~astroplan.scheduling.ObservingBlock` or `~astroplan.scheduling.TransitionBlock`
             The block to insert into the new slot.
+        tolerance : `~astropy.units.Quantity` with time units
+            Allow for rounding at slot boundaries by up to this duration.
 
         Returns
         -------
         slots : list of `~astroplan.scheduling.Slot` objects
             The updated list of slots in the schedule.
         """
-        # due to float representation, this will change block start time
-        # and duration by up to 1 second in order to fit in a slot
         slot_index = None
         for j, slot in enumerate(self.slots):
-            if ((slot.start < start_time or abs(slot.start-start_time) < 1*u.second)
-                    and (slot.end > start_time + 1*u.second)):
+            if ((slot.start < start_time or abs(slot.start-start_time) < tolerance)
+                    and (slot.end > start_time + tolerance)):
                 slot_index = j
         if slot_index is None:
             raise ValueError(f'start time {start_time.iso} is not in any slot of the '
                              f'schedule ({self.start_time.iso} to {self.end_time.iso})')
-        if (block.duration - self.slots[slot_index].duration) > 1*u.second:
+        if (block.duration - self.slots[slot_index].duration) > tolerance:
             raise ValueError('longer block than slot')
         elif self.slots[slot_index].end - block.duration < start_time:
             start_time = self.slots[slot_index].end - block.duration
 
-        if abs((self.slots[slot_index].duration - block.duration)) < 1 * u.second:
+        if abs((self.slots[slot_index].duration - block.duration)) < tolerance:
             # slot duration is very similar to block duration.
             # force equality so block fits
             block.duration = self.slots[slot_index].duration
             start_time = self.slots[slot_index].start
             end_time = self.slots[slot_index].end
-        elif abs(self.slots[slot_index].start - start_time) < 1*u.second:
+        elif abs(self.slots[slot_index].start - start_time) < tolerance:
             # start time of block is very close to slot start time
             # force equality to avoid tiny gaps
             start_time = self.slots[slot_index].start
             end_time = start_time + block.duration
-        elif abs(self.slots[slot_index].end - start_time - block.duration) < 1*u.second:
+        elif abs(self.slots[slot_index].end - start_time - block.duration) < tolerance:
             # end time is very close to slot end time
             # force equality to avoid tiny gaps
             end_time = self.slots[slot_index].end
@@ -931,9 +931,11 @@ class PriorityScheduler(Scheduler):
             duration_indices = self._n_grid_steps(b.duration)
         b.duration = duration_indices * self.time_resolution
 
-        # add 1 second to the start time to allow for scheduling at the start of a slot
+        # Use the same rounding tolerance for lookup and insertion without
+        # skipping over the next grid point on fine schedules.
+        tolerance = min(1*u.second, self.time_resolution / 2)
         slot_index = [q for q, slot in enumerate(self.schedule.slots)
-                      if slot.start < new_start_time + 1*u.second < slot.end][0]
+                      if slot.start < new_start_time + tolerance < slot.end][0]
         slots_before = self.schedule.slots[:slot_index]
         slots_after = self.schedule.slots[slot_index + 1:]
 
@@ -953,7 +955,7 @@ class PriorityScheduler(Scheduler):
             else:
                 b.constraints = b.constraints + self._global_constraints
             try:
-                self.schedule.insert_slot(new_start_time, b)
+                self.schedule.insert_slot(new_start_time, b, tolerance=tolerance)
                 return True
             except ValueError as error:
                 # this shouldn't ever happen
@@ -1035,7 +1037,7 @@ class PriorityScheduler(Scheduler):
             if tb_before and tb_before_already_exists:
                 self.schedule.change_slot_block(slot_index - 1, new_block=tb_before)
             elif tb_before:
-                self.schedule.insert_slot(tb_before.start_time, tb_before)
+                self.schedule.insert_slot(tb_before.start_time, tb_before, tolerance=tolerance)
             elif tb_before_already_exists and not tb_before:
                 # we already have a TB here, but we no longer need it!
                 self.schedule.change_slot_block(slot_index-1, new_block=None)
@@ -1044,10 +1046,10 @@ class PriorityScheduler(Scheduler):
                 b.constraints = list(self._global_constraints)
             else:
                 b.constraints = b.constraints + self._global_constraints
-            self.schedule.insert_slot(new_start_time, b)
+            self.schedule.insert_slot(new_start_time, b, tolerance=tolerance)
 
             if tb_after:
-                self.schedule.insert_slot(tb_after.start_time, tb_after)
+                self.schedule.insert_slot(tb_after.start_time, tb_after, tolerance=tolerance)
 
         except ValueError as error:
             # this shouldn't ever happen

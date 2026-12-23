@@ -1,0 +1,1 @@
+Prevent ``PriorityScheduler`` from looking ahead into an occupied slot when using sub-second time resolutions.

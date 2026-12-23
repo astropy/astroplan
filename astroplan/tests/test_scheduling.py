@@ -301,6 +301,27 @@ def test_priority_scheduler_prefilled_indices(start_offset, duration, resolution
     assert np.array_equal(scheduler._get_filled_indices(times), expected)
 
 
+def test_priority_scheduler_subsecond_slot():
+    start = Time('2016-02-06 03:00:00')
+    schedule = Schedule(start, start + 10*u.second)
+    later = ObservingBlock(polaris, 3*u.second, 0)
+    schedule.insert_slot(start + 1.2*u.second, later)
+    scheduler = PriorityScheduler(constraints=[], observer=apo,
+                                  transitioner=Transitioner(),
+                                  time_resolution=0.3*u.second)
+    scheduler.schedule = schedule
+    scheduler._global_constraints = []
+
+    # One second past the requested start is already inside the next block.
+    earlier = ObservingBlock(polaris, 0.3*u.second, 1)
+    requested = start + 0.3*u.second
+    assert scheduler.attempt_insert_block(earlier, requested, 1)
+    assert schedule.observing_blocks == [earlier, later]
+    assert earlier.start_time.isclose(requested)
+    assert earlier.end_time.isclose(start + 0.6*u.second)
+    assert later.start_time.isclose(start + 1.2*u.second)
+
+
 def test_priority_scheduler_single_time():
     start = Time('2016-02-06 03:00:00')
     schedule = Schedule(start, start + 1*u.minute)
