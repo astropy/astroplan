@@ -777,9 +777,8 @@ As seen in the above examples, the default position of North is at the top of
 the plot, and South at the bottom, with azimuth increasing counter-clockwise
 (CCW), putting East to the left, and West to the right.
 
-You can't change the position of North or South (either in the actual plotting
-of the data, or the labels), but you can "flip" East/West by changing the
-direction in which azimuth increases via the *north_to_east_ccw* option:
+You can swap East and West by changing the direction in which azimuth
+increases with the *north_to_east_ccw* option:
 
 .. code-block:: python
 
@@ -839,6 +838,26 @@ direction in which azimuth increases via the *north_to_east_ccw* option:
     plt.legend(loc='center left', bbox_to_anchor=(1.25, 0.5))
     plt.tight_layout()
     plt.show()
+
+To put South at the top, rotate the returned polar axes after plotting the
+last target. For example, this puts South at the top and East at the left:
+
+.. code-block:: python
+
+    ax = plot_sky(polaris, observer, observe_time, north_to_east_ccw=False)
+    plot_sky(altair, observer, observe_time, ax=ax, north_to_east_ccw=False)
+    ax.set_theta_zero_location("S")
+
+This rotates the plotted data and the cardinal labels together. The numbers
+still represent azimuth measured from North. To display a South-based scale
+with East labelled 90 degrees, set the labels at the original azimuth tick
+positions after rotating the plot:
+
+.. code-block:: python
+
+    ax.set_thetagrids(
+        [0, 90, 180, 270], ["N 180°", "E 90°", "S 0°", "W 270°"]
+    )
 
 Some observatories may need to offset or rotate the azimuth labels due to their
 particular telescope setup.
