@@ -1,2 +1,0 @@
-Add a ``dev`` extra that installs the ``all`` and ``test`` extras plus
-``tox`` and ``tox-uv``, for running the test environments locally.

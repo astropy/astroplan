@@ -1,2 +1,0 @@
-Add ``plot_schedule_altitude``, which plots a schedule like
-``plot_schedule_airmass`` but shows the altitudes of the targets.

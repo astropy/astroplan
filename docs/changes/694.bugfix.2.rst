@@ -1,2 +1,0 @@
-Fix ``PriorityScheduler`` raising ``IndexError`` for an empty list of
-blocks. It now returns the empty schedule, as ``SequentialScheduler`` does.

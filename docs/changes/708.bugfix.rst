@@ -1,2 +1,0 @@
-Open-ended ``TimeConstraint`` windows no longer impose artificial limits
-at 1950 and 2120 when the minimum or maximum time is omitted.

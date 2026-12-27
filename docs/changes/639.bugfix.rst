@@ -1,2 +1,0 @@
-Fix ``PhaseConstraint`` raising a ``TypeError`` when ``min`` or ``max`` is
-not given, instead of defaulting to the full phase range.

@@ -1,4 +1,0 @@
-Add ``AltAzTarget`` for targets defined by a fixed altitude and azimuth
-at a given observing location, with support for time-dependent targets
-in calculations, constraints and scheduling. ``Schedule.to_table()``
-now also includes target type and target information.

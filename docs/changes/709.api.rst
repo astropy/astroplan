@@ -1,6 +1,0 @@
-``MoonSeparationConstraint`` now takes into account whether the Moon is up. If
-only ``min`` is given, the constraint is satisfied whenever the Moon is down. If
-``max`` is given, it is never satisfied while the Moon is down. The new
-``moon_alt_limit`` option sets the altitude below which the Moon is considered to
-be down (0 degrees by default); use ``moon_alt_limit=-90*u.deg`` to get the
-previous behavior.

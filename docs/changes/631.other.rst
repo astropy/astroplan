@@ -1,7 +1,0 @@
-The ``oldestdeps`` test environment now uses ``tox-uv`` with uv's ``lowest``
-resolution strategy, so it tests the lower bounds declared in
-``pyproject.toml`` (plus lower bounds for transitive dependencies in
-``oldestdeps-constraints.txt``) instead of hand-maintained pins. This
-raised the minimum version of pytest (7.4.0), and
-added minimum versions for astroquery (0.4.7), pytest-astropy (0.11.0) and
-pytest-mpl (0.16.1).

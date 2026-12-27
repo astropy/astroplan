@@ -1,2 +1,0 @@
-Add ``MoonAltitudeConstraint`` to constrain the altitude of the Moon with a
-minimum and/or maximum, whatever the target.

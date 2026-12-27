@@ -1,3 +1,0 @@
-``plot_parallactic`` now plots parallactic angles in degrees by default instead
-of radians, and accepts a ``unit`` keyword argument (e.g. ``unit=u.rad``) to
-choose another angular unit.

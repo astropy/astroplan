@@ -1,4 +1,0 @@
-``plot_airmass``, ``plot_altitude`` and ``plot_parallactic`` no longer accept
-``fmt`` in ``style_kwargs``, because they now use matplotlib's ``plot`` instead
-of the removed ``plot_date``. Use ``linestyle``, ``marker`` and ``color``
-instead.
