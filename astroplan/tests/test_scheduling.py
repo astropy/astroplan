@@ -277,6 +277,25 @@ def test_priority_scheduler_short_blocks(duration, expected):
     assert all(a.end_time <= b.start_time for a, b in pairwise(scheduled))
 
 
+def test_priority_scheduler_subsecond_time_resolution():
+    # The fixed 1 second insertion tolerance used to reach into the
+    # neighbouring slot when time_resolution was below 1 second.
+    start_time = Time('2016-07-12 00:00:00')
+    schedule = Schedule(start_time, start_time + 1*u.minute)
+    blocks = [ObservingBlock(polaris, duration, 1)
+              for duration in (2*u.second, 1.5*u.second)]
+    scheduler = PriorityScheduler(constraints=[], observer=apo,
+                                  transitioner=Transitioner(),
+                                  time_resolution=0.5*u.second)
+    scheduler(blocks, schedule)
+    assert len(schedule.observing_blocks) == 2
+    durations = sorted(block.duration.to_value(u.second)
+                       for block in schedule.observing_blocks)
+    assert durations == [1.5, 2.0]
+    for earlier, later in pairwise(schedule.observing_blocks):
+        assert earlier.end_time <= later.start_time
+
+
 @pytest.mark.parametrize(('start_offset', 'duration', 'resolution', 'filled'), [
     (1*u.minute, 2*u.minute, 2*u.minute, [0, 1]),
     (2*u.minute, 2*u.minute, 2*u.minute, [1]),
